@@ -22,7 +22,7 @@ A mod for [Nuclear Option](https://store.steampowered.com/app/2168680/Nuclear_Op
 
 Click one to see it larger.
 
-<a href="docs/demo/00-enabled.jpg"><img src="docs/demo/00-enabled.jpg" width="100%" alt="The whole mod, off and on"></a>
+<a href="docs/demo/00-better-flares-integration.jpg"><img src="docs/demo/00-better-flares-integration.jpg" width="100%" alt="Better Flares with the effects of this mod, off and on"></a>
 
 <a href="docs/demo/explosion-flashes.webp"><img src="docs/demo/explosion-flashes.webp" width="100%" alt="Moving picture: explosions on a road flash bright white behind a banking plane"></a>
 
@@ -39,7 +39,7 @@ Click one to see it larger.
 ## Settings
 
 An actually usable BepinEx settings menu 
-<img width="617" height="761" alt="image" src="https://github.com/user-attachments/assets/25410328-9f49-46a7-8900-9f6df6bbcbae" />
+<img src="docs/demo/settings-menu.png" width="607" alt="The settings menu: a switch for each effect, grouped by type">
 
 
 One setting turns the whole mod on or off, and most parts have their own, with a button that measures what costs frame rate: see [docs/CONFIGURATION.md](docs/CONFIGURATION.md). It works on its own, and uses the smoke of [Better Flares](https://github.com/WaifuLiller/BetterFlares) if that is installed.
