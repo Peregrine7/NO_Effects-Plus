@@ -34,6 +34,7 @@ Click one to see it larger.
 <tr><td width="50%"><a href="docs/demo/07-hollow-vortices.jpg"><img src="docs/demo/07-hollow-vortices.jpg" width="100%" alt="Wingtip vortices, off and on, in the shadow of terrain, and in the shadow of the plane itself"></a></td><td width="50%"><a href="docs/demo/03-custom-missile-exhausts.jpg"><img src="docs/demo/03-custom-missile-exhausts.jpg" width="100%" alt="Exhausts of four missiles"></a></td></tr>
 <tr><td width="50%"><a href="docs/demo/08-contrails.jpg"><img src="docs/demo/08-contrails.jpg" width="100%" alt="Contrails of jets above the clouds"></a></td><td width="50%"><a href="docs/demo/13-motion-blur.jpg"><img src="docs/demo/13-motion-blur.jpg" width="100%" alt="Motion blur around two aircraft that stay sharp"></a></td></tr>
 <tr><td width="50%"><a href="docs/demo/09-terrain-shadows.jpg"><img src="docs/demo/09-terrain-shadows.jpg" width="100%" alt="Shadows of mountains on terrain, off and on"></a></td><td width="50%"><a href="docs/demo/10-smoke-shadows.jpg"><img src="docs/demo/10-smoke-shadows.jpg" width="100%" alt="Missile trails that get dark in the shadow of terrain"></a></td></tr>
+<tr><td colspan="2"><a href="docs/demo/14-scratched-canopy.jpg"><img src="docs/demo/14-scratched-canopy.jpg" width="100%" alt="Specks and fine scratches in the canopy glass, lit by the sun"></a></td></tr>
 </table>
 
 ## Settings
