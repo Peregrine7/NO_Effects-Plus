@@ -24,6 +24,8 @@ Click one to see it larger.
 
 <a href="docs/demo/00-enabled.jpg"><img src="docs/demo/00-enabled.jpg" width="100%" alt="The whole mod, off and on"></a>
 
+<a href="docs/demo/reentry.webp"><img src="docs/demo/reentry.webp" width="100%" alt="Moving picture: ballistic missiles glowing as they come down over snowy mountains at dusk"></a>
+
 <table>
 <tr><td width="50%"><a href="docs/demo/06-space-explosions.jpg"><img src="docs/demo/06-space-explosions.jpg" width="100%" alt="Explosions in space: the game's own, two intercepts and a warhead"></a></td><td width="50%"><a href="docs/demo/05-reentry-glow.jpg"><img src="docs/demo/05-reentry-glow.jpg" width="100%" alt="A ballistic missile coming back down, off and on, and several at night"></a></td></tr>
 <tr><td width="50%"><a href="docs/demo/01-better-flares.jpg"><img src="docs/demo/01-better-flares.jpg" width="100%" alt="Flares of the mod Better Flares, off and on"></a></td><td width="50%"><a href="docs/demo/11-flare-smoke-shadows.jpg"><img src="docs/demo/11-flare-smoke-shadows.jpg" width="100%" alt="Terrain shadows on flare smoke, off and on"></a></td></tr>
