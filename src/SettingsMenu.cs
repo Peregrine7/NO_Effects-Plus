@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
+using HarmonyLib;
 using UnityEngine;
 
 namespace EffectsPlus;
@@ -19,26 +21,45 @@ internal static class SettingsMenu
         public Action<ConfigEntryBase> CustomDrawer;
     }
 
-    internal const string Top = "Effects Plus";
-    private const string Menu = "com.bepis.bepinex.configurationmanager";
+    private const string Top = "Main switches";
+    internal const string Menu = "com.bepis.bepinex.configurationmanager";
 
-    private static readonly List<(ConfigurationManagerAttributes Row, Func<bool> Shows)> Rows = new();
+    // The headings that the main switches stand under, in this order. Those of the whole mod have none.
+    internal const string Whole = "", Motors = "Flares, rockets and missiles", Blasts = "Explosions", Trails = "Trails", Light = "Shadows and light", Picture = "Camera and picture", Unfinished = "Experimental";
+    private static readonly string[] Groups = { Whole, Motors, Blasts, Trails, Light, Picture, Unfinished };
+
+    private static readonly List<(ConfigurationManagerAttributes Row, Func<bool> Shows, ConfigEntryBase Entry, string Group)> Rows = new();
+    // The first switch that shows under each heading, which draws it.
+    private static readonly Dictionary<ConfigEntryBase, string> Headings = new();
+    // The names of sections as they are given to the menu. Each is a string of its own, so that a section of another mod with the same name is not taken for it.
+    private static readonly Dictionary<string, string> Sections = new();
+    private static ConfigEntry<bool> _dark;
+    private static Texture2D _band, _back;
+    private static GUIStyle _bandStyle, _headingStyle;
     // Of the switches that have settings: whether those show.
     private static readonly Dictionary<ConfigEntryBase, ConfigEntry<bool>> Details = new();
-    private static int _order = 1000;
+    private static int _order = 10000;
+    private static float _nameWidth = 260f;
     private static bool _ready, _stale;
 
     /// <param name="shows">When it does something, and null for always.</param>
     /// <param name="shown">Its name in the menu, if not the key.</param>
     /// <param name="advanced">Only shows with "Advanced settings" ticked in the menu.</param>
     /// <param name="draws">Draws its row in the menu itself.</param>
-    /// <param name="top">Shows it with the switches of whole effects. The .cfg file has it in its own section all the same.</param>
-    internal static ConfigEntry<T> Bind<T>(ConfigFile config, string section, string key, T value, string text, Func<bool> shows, string shown = null, bool top = false, AcceptableValueBase range = null, bool advanced = false, Action<ConfigEntryBase> draws = null)
+    /// <param name="top">Shows it with the switches of whole effects, under this heading. The .cfg file has it in its own section all the same.</param>
+    internal static ConfigEntry<T> Bind<T>(ConfigFile config, string section, string key, T value, string text, Func<bool> shows, string shown = null, string top = null, AcceptableValueBase range = null, bool advanced = false, Action<ConfigEntryBase> draws = null)
     {
-        if (top && typeof(T) == typeof(bool)) draws ??= Switch;
-        var row = new ConfigurationManagerAttributes { DispName = shown, Category = top ? Top : null, Order = _order--, IsAdvanced = advanced ? true : null, CustomDrawer = draws, HideSettingName = draws != null && !top ? true : null, HideDefaultButton = draws != null && !top ? true : null };
-        Rows.Add((row, shows ?? (() => true)));
+        if (top != null)
+        {
+            Action<ConfigEntryBase> value_ = draws ?? Switch;
+            var name = new GUIContent(shown ?? key, text);
+            draws = its => Main(its, name, value_);
+        }
+        else if (!Sections.ContainsKey(section)) Sections[section] = new string(section.ToCharArray());
+        int order = _order-- - 1000 * (top == null ? 0 : Array.IndexOf(Groups, top));
+        var row = new ConfigurationManagerAttributes { DispName = shown, Category = top != null ? Top : Sections[section], Order = order, IsAdvanced = advanced ? true : null, CustomDrawer = draws, HideSettingName = draws != null ? true : null, HideDefaultButton = draws != null && top == null ? true : null };
         ConfigEntry<T> entry = config.Bind(section, key, value, new ConfigDescription(text, range, row));
+        Rows.Add((row, shows ?? (() => true), entry, top));
         entry.SettingChanged += (_, _) => Show();
         return entry;
     }
@@ -54,6 +75,20 @@ internal static class SettingsMenu
             Details[master] = shows;
         }
         return Plugin.On(master) && shows.Value;
+    }
+
+    // A row of the main switches. The menu has begun a row already, so a heading goes between that and a new one.
+    private static void Main(ConfigEntryBase entry, GUIContent name, Action<ConfigEntryBase> value)
+    {
+        if (Headings.TryGetValue(entry, out string heading))
+        {
+            _headingStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, fontSize = 14, margin = new RectOffset(4, 4, 12, 2) };
+            GUILayout.EndHorizontal();
+            GUILayout.Label(heading, _headingStyle);
+            GUILayout.BeginHorizontal();
+        }
+        GUILayout.Label(name, GUILayout.Width(_nameWidth));
+        value(entry);
     }
 
     // One row for a whole effect: on, and its settings.
@@ -88,7 +123,7 @@ internal static class SettingsMenu
     private static void Show()
     {
         if (!_ready) return;
-        foreach ((ConfigurationManagerAttributes row, Func<bool> shows) in Rows)
+        foreach ((ConfigurationManagerAttributes row, Func<bool> shows, _, _) in Rows)
         {
             bool now = shows();
             if (row.Browsable == now) continue;
@@ -102,8 +137,56 @@ internal static class SettingsMenu
     {
         if (!_stale) return;
         _stale = false;
+        Headings.Clear();
+        foreach ((ConfigurationManagerAttributes row, _, ConfigEntryBase entry, string group) in Rows)
+            if (row.Browsable == true && !string.IsNullOrEmpty(group) && !Headings.ContainsValue(group)) Headings[entry] = group;
         if (!Chainloader.PluginInfos.TryGetValue(Menu, out PluginInfo info) || info.Instance == null) return;
         Type menu = info.Instance.GetType();
+        // As wide as the names of all other settings.
+        if (AccessTools.Property(menu, "LeftColumnWidth")?.GetValue(info.Instance) is int wide && wide > 0) _nameWidth = wide;
         if (menu.GetProperty("DisplayingWindow")?.GetValue(info.Instance) is true) menu.GetMethod("BuildSettingList", Type.EmptyTypes)?.Invoke(info.Instance, null);
+    }
+
+    /// <summary>A switch for the background of the whole menu, which is light grey behind white text.</summary>
+    internal static void BindDark(ConfigFile config) => _dark = Bind(config, "Menu", "DarkMenu", true,
+        "Makes the background of this settings menu dark, so that its white text is easy to read. That is for the settings of all mods, as they share it. Applies at once.", null, "Dark Settings Menu", Whole);
+
+    /// <summary>Puts a dark band behind the names of this mod's sections in the menu, and a dark background behind all of it.</summary>
+    internal static void Initialize(Harmony harmony)
+    {
+        if (!Chainloader.PluginInfos.TryGetValue(Menu, out PluginInfo info) || info.Instance == null) return;
+        Type fields = info.Instance.GetType().Assembly.GetType("ConfigurationManager.SettingFieldDrawer");
+        MethodInfo header = fields == null ? null : AccessTools.Method(fields, "DrawCategoryHeader", new[] { typeof(string) });
+        if (header != null) harmony.Patch(header, new HarmonyMethod(typeof(SettingsMenu), nameof(Header)));
+        MethodInfo window = AccessTools.Method(info.Instance.GetType(), "SettingsWindow", new[] { typeof(int) });
+        if (window != null) harmony.Patch(window, new HarmonyMethod(typeof(SettingsMenu), nameof(Background)));
+    }
+
+    // The window is see-through once it was moved. This also covers its title, so that is drawn again. What is past its edge is cut off.
+    private static void Background()
+    {
+        if (!_dark.Value || Event.current.type != EventType.Repaint) return;
+        GUI.DrawTexture(new Rect(0f, 0f, 10000f, 10000f), _back ??= Plain(0.32f));
+        GUI.Label(new Rect(8f, 0f, 400f, 22f), "Plugin / mod settings");
+    }
+
+    private static bool Header(string __0)
+    {
+        if (__0 == null || !Sections.TryGetValue(__0, out string ours) || !ReferenceEquals(ours, __0)) return true;
+        _bandStyle ??= new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 14, stretchWidth = true, padding = new RectOffset(6, 6, 5, 5), margin = new RectOffset(0, 0, 14, 6),
+            normal = new GUIStyleState { background = _band ??= Plain(0.1f), textColor = Color.white }
+        };
+        GUILayout.Label(__0, _bandStyle);
+        return false;
+    }
+
+    private static Texture2D Plain(float grey)
+    {
+        var made = new Texture2D(1, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        made.SetPixel(0, 0, new Color(grey, grey, grey, 1f));
+        made.Apply();
+        return made;
     }
 }

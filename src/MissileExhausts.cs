@@ -112,11 +112,11 @@ internal static class MissileExhausts
             missile.Own = type => MotorLook.In(own.Value, type);
         }
         bool custom() => on() && _library.Value == ExhaustLibrary.Custom;
-        ConfigEntry<T> Row<T>(string key, string shown, T value, string text, Func<bool> shows, bool top = false) => SettingsMenu.Bind(config, Section, key, value, text, shows, shown, top);
+        ConfigEntry<T> Row<T>(string key, string shown, T value, string text, Func<bool> shows, string top = null) => SettingsMenu.Bind(config, Section, key, value, text, shows, shown, top);
 
         _on = Row("CustomMissileExhausts", "Custom Missile Exhausts", true,
             "Rockets and missiles have detailed flames, sparks and smoke that suit their motors, instead of the game's red fire. Their flame lights the start of the smoke. "
-            + "The Scimitar and jet engines always keep the game's own look. Looks only. Applies to what is fired after a change.", () => Plugin.Enabled.Value, top: true);
+            + "The Scimitar and jet engines always keep the game's own look. Looks only. Applies to what is fired after a change.", () => Plugin.Enabled.Value, top: SettingsMenu.Motors);
         VanillaTrails = Row("VanillaTrails", "Vanilla Smoke Trails", false,
             "With CustomMissileExhausts: missiles keep the flames, light and sparks of the library, but leave smoke as big, thick and white as the game's own, so that it stands out as much. All smoke trails also glow at dusk and in shade again, as in the game. "
             + "Applies to what is fired after a change.", on);

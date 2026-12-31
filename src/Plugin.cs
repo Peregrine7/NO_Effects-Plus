@@ -14,6 +14,7 @@ namespace EffectsPlus;
 [BepInDependency(Replay.Guid, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency(BetterFlaresSmoke.Guid, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency(SleepingRockets.Guid, BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency(SettingsMenu.Menu, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 public class Plugin : BaseUnityPlugin
 {
@@ -77,28 +78,29 @@ public class Plugin : BaseUnityPlugin
             "Enabled",
             true,
             "Turns the whole mod on or off, without changing the settings below. Off: the game looks as it does without this mod. "
-            + "Applies at once, except that flares, rockets and missiles already fired keep the look they have.", null, top: true);
+            + "Applies at once, except that flares, rockets and missiles already fired keep the look they have.", null, top: SettingsMenu.Whole);
         if (Chainloader.PluginInfos.ContainsKey(BetterFlaresSmoke.Guid))
             BetterFlares = SettingsMenu.Bind(Config,
                 "Effects Plus",
                 "BetterFlares",
                 true,
                 "Turns the whole mod Better Flares on or off, with its salvos, and leaves its own settings as they are. Works even while Enabled is off. "
-                + "Applies to flares launched after a change.", null, top: true);
+                + "Applies to flares launched after a change.", null, top: SettingsMenu.Motors);
         bool on() => Enabled.Value;
+        SettingsMenu.BindDark(Config);
         SettingsMenu.Bind(Config,
             "Effects Plus",
             "WholeModPresets",
             "",
             "Loads all settings of this mod at once, or saves yours under a name. Author's Pick is how the maker of the mod plays, and Defaults is as the mod comes. What you had is kept as Before last load. "
             + "Enabled, BetterFlares and what this menu shows stay as they are. Only works in the settings menu, so there is nothing to set here. Yours are files in BepInEx/config/EffectsPlus presets/Whole mod.",
-            on, "Presets for the Whole Mod", top: true, draws: new LookPresetsMenu(LookPresets.OfAll(Config, Path.Combine(Paths.ConfigPath, "EffectsPlus presets", "Whole mod"))).Draw);
+            on, "Presets for the Whole Mod", top: SettingsMenu.Whole, draws: new LookPresetsMenu(LookPresets.OfAll(Config, Path.Combine(Paths.ConfigPath, "EffectsPlus presets", "Whole mod"))).Draw);
         DetailedFlares = SettingsMenu.Bind(Config,
             "Flares",
             "DetailedFlares",
             true,
             "Flares near the camera burn with a flame that streams back with their airspeed, and leave the aircraft "
-            + "with small sparks and light. Looks only. Applies to flares launched after a change.", on, top: true);
+            + "with small sparks and light. Looks only. Applies to flares launched after a change.", on, top: SettingsMenu.Motors);
         FlareSmokeFromFlame = SettingsMenu.Bind(Config,
             "Flares",
             "FlareSmokeFromFlame",
@@ -117,7 +119,7 @@ public class Plugin : BaseUnityPlugin
             "Rockets and missiles",
             "DetailedRockets",
             true,
-            "Rocket pods throw fire and a cloud of smoke out of the back with each rocket. Looks only. Applies to what is fired after a change.", on, top: true);
+            "Rocket pods throw fire and a cloud of smoke out of the back with each rocket. Looks only. Applies to what is fired after a change.", on, top: SettingsMenu.Motors);
         MotorFlameBrightness = SettingsMenu.Bind(Config,
             "Rockets and missiles",
             "MotorFlameBrightness",
@@ -127,7 +129,7 @@ public class Plugin : BaseUnityPlugin
             "Ballistic re-entry",
             "ReentryGlow",
             true,
-            "The air heats ballistic missiles as they come back down, from a dull red to white, with a tail of fire, embers and a long trail. Looks only: sensors do not see it. Applies at once.", on, "Re-entry Glow", top: true);
+            "The air heats ballistic missiles as they come back down, from a dull red to white, with a tail of fire, embers and a long trail. Looks only: sensors do not see it. Applies at once.", on, "Re-entry Glow", top: SettingsMenu.Motors);
         ReentryMinMach = SettingsMenu.Bind(Config,
             "Ballistic re-entry",
             "ReentryMinMach",
@@ -148,7 +150,7 @@ public class Plugin : BaseUnityPlugin
             "SpaceExplosions",
             true,
             "Explosions high up look as real ones do in space, instead of the game's fire, smoke and mushroom clouds: a hit is a short flash, and at night also a small, faint disc, a payload that goes off a flash and at night a faint bubble a few kilometres across, "
-            + "and a nuclear explosion a white flash and then a huge blue ball that swells and fades for two minutes. SpaceExplosionChance says when, and SpaceExplosionTypes which. Looks only: damage stays the same. Applies to what explodes after a change.", on, "Space Explosions", top: true);
+            + "and a nuclear explosion a white flash and then a huge blue ball that swells and fades for two minutes. SpaceExplosionChance says when, and SpaceExplosionTypes which. Looks only: damage stays the same. Applies to what explodes after a change.", on, "Space Explosions", top: SettingsMenu.Blasts);
         SpaceBlastChance = SettingsMenu.Bind(Config,
             "Space explosions",
             "SpaceExplosionChance",
@@ -186,7 +188,7 @@ public class Plugin : BaseUnityPlugin
             "Explosion flashes",
             "ExplosionFlashes",
             true,
-            "Missiles, bombs, rockets and big shells that go off show a short, white hot flash that cools to orange, by how much explosive they carry. Ammunition that burns has a weaker one, and fuel hardly any. Hits of guns and nuclear explosions stay as they are. Looks only. Applies at once.", on, "Explosion Flashes", top: true);
+            "Missiles, bombs, rockets and big shells that go off show a short, white hot flash that cools to orange, by how much explosive they carry. Ammunition that burns has a weaker one, and fuel hardly any. Hits of guns and nuclear explosions stay as they are. Looks only. Applies at once.", on, "Explosion Flashes", top: SettingsMenu.Blasts);
         ExplosionFlashStrength = SettingsMenu.Bind(Config,
             "Explosion flashes",
             "ExplosionFlashStrength",
@@ -206,7 +208,7 @@ public class Plugin : BaseUnityPlugin
             "Wingtip vortices",
             "HollowVortices",
             true,
-            "The trails from wingtips near the camera are hollow, twisting tubes of vapour, lit by the sun and sky, instead of the game's flat ribbons. Looks only.", on, top: true);
+            "The trails from wingtips near the camera are hollow, twisting tubes of vapour, lit by the sun and sky, instead of the game's flat ribbons. Looks only.", on, top: SettingsMenu.Trails);
         HollowVortexShadowQuality = SettingsMenu.Bind(Config,
             "Wingtip vortices",
             "HollowVortexShadowQuality",
@@ -218,7 +220,7 @@ public class Plugin : BaseUnityPlugin
             "Contrails",
             true,
             "Jets, rockets and missiles leave white trails high up while their engines burn, until the air gets too thin: they fade out from 20 km and stop at 30 km. "
-            + "The simplest trail there is, without shadows. Looks only: missiles and sensors do not see it. Applies at once.", on, top: true);
+            + "The simplest trail there is, without shadows. Looks only: missiles and sensors do not see it. Applies at once.", on, top: SettingsMenu.Trails);
         ContrailAltitude = SettingsMenu.Bind(Config,
             "Contrails",
             "ContrailAltitude",
@@ -233,7 +235,7 @@ public class Plugin : BaseUnityPlugin
             "Shadows on terrain",
             "TerrainShadows",
             true,
-            "Mountains and hills cast shadows on the terrain as far as ShadowDistance says. Off: as the game has it. Applies at once.", on, "Terrain Shadows", top: true);
+            "Mountains and hills cast shadows on the terrain as far as ShadowDistance says. Off: as the game has it. Applies at once.", on, "Terrain Shadows", top: SettingsMenu.Light);
         ShadowDistance = SettingsMenu.Bind(Config,
             "Shadows on terrain",
             "ShadowDistance",
@@ -246,7 +248,7 @@ public class Plugin : BaseUnityPlugin
             "SmokeShadows",
             true,
             "Smoke and trails get darker in the shadow of terrain, which the game leaves out: those of missiles, rockets, flares, wingtips, "
-            + "the speed of sound, fires, explosions and impacts. White trails also no longer glow at dusk and in shade. High above the clouds smoke stays in the sun after dusk, until the Earth is in the way. Thick puffs cost about as much to draw as with the game's own shader, and flat trails less. Applies at once.", on, top: true);
+            + "the speed of sound, fires, explosions and impacts. White trails also no longer glow at dusk and in shade. High above the clouds smoke stays in the sun after dusk, until the Earth is in the way. Thick puffs cost about as much to draw as with the game's own shader, and flat trails less. Applies at once.", on, top: SettingsMenu.Light);
         SmokeShadowQuality = SettingsMenu.Bind(Config,
             "Shadows on smoke",
             "SmokeShadowQuality",
@@ -264,7 +266,7 @@ public class Plugin : BaseUnityPlugin
             "Shadows on smoke",
             "FlareSmokeShadows",
             true,
-            "With the mod Better Flares: its smoke gets darker in the shadow of terrain and of clouds, like all other smoke. Costs some processor time while there is flare smoke. Applies at once.", () => BetterFlares != null && On(BetterFlares), top: true);
+            "With the mod Better Flares: its smoke gets darker in the shadow of terrain and of clouds, like all other smoke. Costs some processor time while there is flare smoke. Applies at once.", () => BetterFlares != null && On(BetterFlares), top: SettingsMenu.Light);
 
         LookPresets sky = LookPresets.OfSky(Config, Path.Combine(Paths.ConfigPath, "EffectsPlus presets"));
         SettingsMenu.Bind(Config,
@@ -277,7 +279,7 @@ public class Plugin : BaseUnityPlugin
             "Haze",
             "HazeShadows",
             true,
-            "Haze is lit by where it is, instead of one color for all of it. Valleys in the shadow of mountains get dark haze while the air above them is still in the sun. Clouds get the same haze before them, and morning fog in valleys is lit the same way. Without RealisticSky it is the game's own haze that gets darker in the shade, with no other change to its color. How far you see stays the same. Costs some frame rate. Applies at once.", on, "Shadows in Haze", top: true);
+            "Haze is lit by where it is, instead of one color for all of it. Valleys in the shadow of mountains get dark haze while the air above them is still in the sun. Clouds get the same haze before them, and morning fog in valleys is lit the same way. Without RealisticSky it is the game's own haze that gets darker in the shade, with no other change to its color. How far you see stays the same. Costs some frame rate. Applies at once.", on, "Shadows in Haze", top: SettingsMenu.Light);
         HazeShadowQuality = SettingsMenu.Bind(Config,
             "Haze",
             "HazeShadowQuality",
@@ -317,7 +319,7 @@ public class Plugin : BaseUnityPlugin
             "Environment lighting",
             "EnvironmentLighting",
             true,
-            "How weather changes the light, each part with its own setting. For now that is FullSunBetweenClouds: sunlight in cloudy weather. Works with the game's own sky and with RealisticSky. Applies at once.", on, "Environment Lighting", top: true);
+            "How weather changes the light, each part with its own setting. For now that is FullSunBetweenClouds: sunlight in cloudy weather. Works with the game's own sky and with RealisticSky. Applies at once.", on, "Environment Lighting", top: SettingsMenu.Light);
         SunBetweenClouds = SettingsMenu.Bind(Config,
             "Environment lighting",
             "FullSunBetweenClouds",
@@ -327,7 +329,7 @@ public class Plugin : BaseUnityPlugin
             "Banding",
             "LessBanding",
             true,
-            "Fewer visible steps in dark skies, smoke and other smooth shades. Applies at once.", on, "Less Banding", top: true);
+            "Fewer visible steps in dark skies, smoke and other smooth shades. Applies at once.", on, "Less Banding", top: SettingsMenu.Picture);
         BandingPrecision = SettingsMenu.Bind(Config,
             "Banding",
             "HighColorPrecision",
@@ -342,7 +344,7 @@ public class Plugin : BaseUnityPlugin
             "Motion blur",
             "MotionBlur",
             true,
-            "Motion blur in general, in flight and in replays. Off: there is none anywhere, whatever FlightMotionBlur and the Lens panel of Nuclear Replay say. Applies at once.", on, top: true);
+            "Motion blur in general, in flight and in replays. Off: there is none anywhere, whatever FlightMotionBlur and the Lens panel of Nuclear Replay say. Applies at once.", on, top: SettingsMenu.Picture);
         FlightMotionBlur = SettingsMenu.Bind(Config,
             "Motion blur",
             "FlightMotionBlur",
@@ -358,7 +360,7 @@ public class Plugin : BaseUnityPlugin
             "Lens",
             "BetterLens",
             true,
-            "The game's own dirt on the lens can be turned down, and the glare of the sun and of large explosions behaves: mountains hide that of explosions, and the sun's fades behind a ridge where it went on and off at once. Applies at once.", on, "Better Lens Effects", top: true);
+            "The game's own dirt on the lens can be turned down, and the glare of the sun and of large explosions behaves: mountains hide that of explosions, and the sun's fades behind a ridge where it went on and off at once. Applies at once.", on, "Better Lens Effects", top: SettingsMenu.Picture);
         LensDirtCockpit = SettingsMenu.Bind(Config,
             "Lens",
             "LensDirtCockpit",
@@ -373,7 +375,7 @@ public class Plugin : BaseUnityPlugin
             "Canopy glass",
             "CanopyGlass",
             true,
-            "Looking out of the cockpit, the sun, explosions, flares and other bright lights shine on scratches and smudges in the canopy. Not on the instruments, and not with the canopy open. Applies at once.", on, "Scratched Canopy", top: true);
+            "Looking out of the cockpit, the sun, explosions, flares and other bright lights shine on scratches and smudges in the canopy. Not on the instruments, and not with the canopy open. Applies at once.", on, "Scratched Canopy", top: SettingsMenu.Picture);
         CanopyStrength = SettingsMenu.Bind(Config,
             "Canopy glass",
             "CanopyStrength",
@@ -415,12 +417,12 @@ public class Plugin : BaseUnityPlugin
             "Menu",
             "ShowExperimental",
             false,
-            "Shows the effects that are not finished yet: Cloud Shading, AgX Instead of ACES, and Realistic Sky and Sunlight. Only shows or hides them in the menu, and does not turn them on or off.", on, "Experimental", top: true, draws: SettingsMenu.Experimental);
+            "Shows the effects that are not finished yet: Cloud Shading, AgX Instead of ACES, and Realistic Sky and Sunlight. Only shows or hides them in the menu, and does not turn them on or off.", on, "Unfinished Effects", top: SettingsMenu.Unfinished, draws: SettingsMenu.Experimental);
         CloudShading = SettingsMenu.Bind(Config,
             "Clouds",
             "CloudShading",
             false,
-            "Experimental. Clouds are brighter on top and darker below and inside, where the game lights them about the same all over. Needs the game's volumetric clouds. Costs some frame rate where clouds fill the view. Applies at once.", () => on() && ShowExperimental.Value, "Cloud Shading", top: true);
+            "Experimental. Clouds are brighter on top and darker below and inside, where the game lights them about the same all over. Needs the game's volumetric clouds. Costs some frame rate where clouds fill the view. Applies at once.", () => on() && ShowExperimental.Value, "Cloud Shading", top: SettingsMenu.Unfinished);
         CloudShadingMethod = SettingsMenu.Bind(Config,
             "Clouds",
             "CloudShadingMethod",
@@ -442,7 +444,7 @@ public class Plugin : BaseUnityPlugin
             "Film look",
             "AgX",
             false,
-            "Experimental. How bright colors fit on the screen: with AgX instead of the game's ACES. Bright fire and sunsets get paler, where ACES turns orange into yellow. Middle brightness stays as it was. Night vision and HDR screens keep ACES. Applies at once.", () => on() && ShowExperimental.Value, "AgX Instead of ACES", top: true);
+            "Experimental. How bright colors fit on the screen: with AgX instead of the game's ACES. Bright fire and sunsets get paler, where ACES turns orange into yellow. Middle brightness stays as it was. Night vision and HDR screens keep ACES. Applies at once.", () => on() && ShowExperimental.Value, "AgX Instead of ACES", top: SettingsMenu.Unfinished);
         AgxContrast = SettingsMenu.Bind(Config,
             "Film look",
             "AgXContrast",
@@ -453,7 +455,7 @@ public class Plugin : BaseUnityPlugin
             "RealisticSky",
             false,
             "Experimental. The sky and the sunlight on everything come from a model of the atmosphere: how air, haze and ozone scatter and absorb sunlight on the way through a round Earth's air. It is brighter around the sun and the horizon, gets dark high up, and the shadow of the Earth rises in it at dusk. "
-            + "Sunlight is warm white by day, gold and then red as the sun gets low, and whiter and stronger the higher you fly. Heat seekers see the same sun as before. Haze, ambient light and clouds take their color from the sky. Haze is as thick as before, and nights are the game's. Applies at once.", () => on() && ShowExperimental.Value, "Realistic Sky and Sunlight", top: true);
+            + "Sunlight is warm white by day, gold and then red as the sun gets low, and whiter and stronger the higher you fly. Heat seekers see the same sun as before. Haze, ambient light and clouds take their color from the sky. Haze is as thick as before, and nights are the game's. Applies at once.", () => on() && ShowExperimental.Value, "Realistic Sky and Sunlight", top: SettingsMenu.Unfinished);
         RealMieScattering = SettingsMenu.Bind(Config,
             "Sky and sunlight",
             "RealMieScattering",
@@ -518,6 +520,7 @@ public class Plugin : BaseUnityPlugin
 
         var harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
         harmony.PatchAll();
+        Run("sections in the settings menu", () => SettingsMenu.Initialize(harmony));
         Run("motion blur", ReplayBlur.Initialize);
         Run("haze", Haze.Initialize);
         Run("canopy", EffectsPlus.CanopyGlass.Initialize);

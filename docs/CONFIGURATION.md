@@ -18,6 +18,10 @@ It applies to flares launched after a change.
 
 Each main switch that has settings of its own has a second checkbox beside it, Show settings (default off). Its settings are only in the menu while both are ticked. It does not change how anything looks. The .cfg file has these under Menu, and always has all settings.
 
+In the menu the main switches stand together, under headings by type of effect. Below them each section of settings that shows has its name on a dark grey band.
+
+DarkMenu (default on), shown as Dark Settings Menu, makes the background of the settings menu dark, so that its white text is easy to read. That is for the settings of all mods, as they share that menu. Turn it off for the menu's own grey. It is under Menu too, and applies at once.
+
 Presets for the Whole Mod loads all settings at once. "Author's Pick" is how the maker of the mod plays, and "Defaults" is as the mod comes. Type a name and press Save to keep your own, which also has the sky, haze and clouds.
 If what you had is not in any of them, Load keeps it as "Before last load". Enabled, BetterFlares and what the menu shows stay as they are. Yours are text files in `BepInEx/config/EffectsPlus presets/Whole mod`.
 

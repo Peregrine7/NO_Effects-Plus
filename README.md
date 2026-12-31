@@ -1,21 +1,35 @@
 # Effects Plus
 
-A mod for [Nuclear Option](https://store.steampowered.com/app/2168680/Nuclear_Option/) that improves how flares, rockets, missiles, wingtip vortices and smoke look. It changes only looks.
+A mod for [Nuclear Option](https://store.steampowered.com/app/2168680/Nuclear_Option/) that improves how flares, missiles, explosions, trails, shadows, haze and the view through the canopy look. It changes only looks.
 \
 
 - **Flares** burn with a flame that streams back with their airspeed, and throw sparks at launch.
-- **Rockets and missiles** have detailed flames, sparks and smoke that suit their motors, from four libraries that you can mix for each missile. Rocket pods have a backblast, and ballistic missiles glow as they come back down.
+- **Rockets and missiles** have detailed flames, sparks and smoke that suit their motors, from four libraries that you can mix for each missile. Rocket pods have a backblast, and ballistic missiles glow as they come back down. Nozzles glow and smoke for a while after the motor burns out.
+- **Explosion flashes:** missiles, bombs, rockets and big shells go off with a short, white hot flash that lights up what is around them.
+- **Space explosions:** high up, intercepts and warheads look as they do in space, instead of fire, smoke and mushroom clouds.
 - **Wingtip vortices** are hollow, twisting tubes near the camera.
 - **Contrails** follow jets, rockets and missiles high up, until the air gets too thin.
 - **Smoke and trails** get darker in the shadow of terrain.
 - **Shadows on terrain** from mountains and hills can reach up to 50 km.
+- **Shadows in haze:** valleys behind mountains get dark haze while the air above is still in the sun, with shafts of light through it.
+- **Sunlight in cloudy weather** stays at full strength in the gaps between clouds and above them.
+- **Scratched canopy:** the sun, flares and explosions shine on scratches and smudges in the glass.
+- **Lens and banding:** less lens dirt, sun glare that fades behind ridges, and fewer visible steps in dark skies.
 - **Motion blur**, in outside views and in [Nuclear Replay](https://github.com/Talamander/nuclear-replay), keeps what the camera follows sharp. It is off in flight until you turn it up.
+- **Experimental**, and off until you turn them on: a sky and sunlight from a real model of the atmosphere, shading inside clouds, and AgX colors instead of ACES.
 
 An actually usable BepinEx settings menu 
 <img width="617" height="761" alt="image" src="https://github.com/user-attachments/assets/25410328-9f49-46a7-8900-9f6df6bbcbae" />
 
 
 One setting turns the whole mod on or off, and most parts have their own, with a button that measures what costs frame rate: see [docs/CONFIGURATION.md](docs/CONFIGURATION.md). It works on its own, and uses the smoke of [Better Flares](https://github.com/WaifuLiller/BetterFlares) if that is installed.
+
+## Install
+
+You need [BepInEx 5](https://github.com/BepInEx/BepInEx/releases), and [Configuration Manager](https://github.com/BepInEx/BepInEx.ConfigurationManager) for the settings menu (F1).
+
+1. Download the zip from the [latest release](https://github.com/Peregrine7/NO_Effects-Plus/releases/latest).
+2. With the game closed, unzip it into `Nuclear Option/BepInEx/plugins`, so that you get `plugins/EffectsPlus/EffectsPlus.dll`.
 
 ## Build it yourself
 

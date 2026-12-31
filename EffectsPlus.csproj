@@ -4,7 +4,7 @@
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>EffectsPlus</AssemblyName>
     <Product>Effects Plus</Product>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <LangVersion>latest</LangVersion>
     <RootNamespace>EffectsPlus</RootNamespace>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
