@@ -24,6 +24,8 @@ Click one to see it larger.
 
 <a href="docs/demo/00-enabled.jpg"><img src="docs/demo/00-enabled.jpg" width="100%" alt="The whole mod, off and on"></a>
 
+<a href="docs/demo/explosion-flashes.webp"><img src="docs/demo/explosion-flashes.webp" width="100%" alt="Moving picture: explosions on a road flash bright white behind a banking plane"></a>
+
 <a href="docs/demo/reentry.webp"><img src="docs/demo/reentry.webp" width="100%" alt="Moving picture: ballistic missiles glowing as they come down over snowy mountains at dusk"></a>
 
 <table>
