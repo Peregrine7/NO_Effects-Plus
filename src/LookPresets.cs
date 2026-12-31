@@ -86,6 +86,8 @@ internal sealed class LookPresets
             int at = line.IndexOf('=');
             if (at > 0) its[line.Substring(0, at).Trim()] = line.Substring(at + 1).Trim();
         }
+        // Presets from before this setting were made with haze this blue, and its default is another now.
+        if (its.Count > 0 && !its.ContainsKey("HazeBlue")) its["HazeBlue"] = "0.5";
         return its;
     }
 

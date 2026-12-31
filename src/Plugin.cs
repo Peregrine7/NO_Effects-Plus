@@ -47,7 +47,7 @@ public class Plugin : BaseUnityPlugin
     public static ConfigEntry<bool> CanopyGlass, BetterLens;
     public static ConfigEntry<float> CanopyStrength, CanopyScratches, CanopySmudges, LensDirtCockpit, LensDirtOutside;
     public static ConfigEntry<CloudShadingMethod> CloudShadingMethod;
-    public static ConfigEntry<float> CloudShadingStrength, HazeAmount, HazeBlue, HazeShadowStrength, ValleyFogAmount;
+    public static ConfigEntry<float> CloudShadingStrength, HazeAmount, HazeBlue, HazeAlbedo, HazeShadowStrength, ValleyFogAmount;
     public static ConfigEntry<bool> CloudShadowsOnlyDarken;
     public static ConfigEntry<bool> Contrails;
     public static ConfigEntry<int> ContrailAltitude;
@@ -109,7 +109,7 @@ public class Plugin : BaseUnityPlugin
             FlareSmokeLight = SettingsMenu.Bind(Config,
                 "Flares",
                 "FlareSmokeLight",
-                1f,
+                10f,
                 "With the mod Better Flares: how much of its smoke trail each flare lights. 1 is as that mod has it. More lights the trail further back, less only the smoke close to the flare, and 0 none. "
                     + "Above 50 it also gets brighter, and reaches past the 30 m that mod stops at: try 100 to 1000. It multiplies with that mod's own Brightness. Applies at once.", () => Open(BetterFlares), range: new AcceptableValueRange<float>(0f, 1000f));
         CustomMissileExhausts = MissileExhausts.Bind(Config, Chainloader.PluginInfos.ContainsKey(BetterFlaresSmoke.Guid));
@@ -136,7 +136,7 @@ public class Plugin : BaseUnityPlugin
         ReentryTailLength = SettingsMenu.Bind(Config,
             "Ballistic re-entry",
             "ReentryTailLength",
-            150f,
+            338f,
             "With ReentryGlow: how long the tail of fire gets, in metres. It starts as the missile gets hot in the thicker air, and soon has this length, the same from any distance. With 0 there is none. Applies at once.", () => Open(ReentryGlow), "Re-entry Tail Length", range: new AcceptableValueRange<float>(0f, 1000f));
         ReentryTrail = SettingsMenu.Bind(Config,
             "Ballistic re-entry",
@@ -160,8 +160,8 @@ public class Plugin : BaseUnityPlugin
             "SpaceExplosionTypes",
             SpaceExplosionRules.Fun,
             "With SpaceExplosions: what a missile that is shot down shows. Fun: mostly the hit, but from 25 km up now and then its payload: 1% of the time there, 5% at 30 km, and 1% more for each km above that, to 30% from 55 km up. "
-            + "That of a nuclear one does not go off, but some show as a nuclear explosion all the same: 1% at 70 km, 3% at 75 km and 8% from 80 km up. "
-            + "Realistic: the hit, but from 40 km up now and then the payload: 1% of the time there, and evenly more the higher, to 50% from 75 km up. A nuclear one never shows more. With both, a nuclear weapon that really goes off shows the nuclear explosion above 60 km, and lower down is as in the game. Applies to what explodes after a change.", () => Open(SpaceBlasts), "Space Explosion Types");
+            + "That of a nuclear one does not go off, but some show as a nuclear explosion all the same: 0.5% at 70 km, 1% at 75 km and 3% from 80 km up. "
+            + "Realistic: the hit, but from 40 km up now and then the payload: 1% of the time there, and evenly more the higher, to 50% from 75 km up. A nuclear one never shows more. With both, a nuclear weapon that goes off by itself, and is not shot down, shows the nuclear explosion above 60 km, and lower down is as in the game. Applies to what explodes after a change.", () => Open(SpaceBlasts), "Space Explosion Types");
         SpaceBlastSize = SettingsMenu.Bind(Config,
             "Space explosions",
             "SpaceExplosionSize",
@@ -170,17 +170,17 @@ public class Plugin : BaseUnityPlugin
         SpaceHitBigger = SettingsMenu.Bind(Config,
             "Space explosions",
             "SpaceInterceptBigger",
-            false,
+            true,
             "With SpaceExplosions: an interceptor's hit gets a quarter as big as the payload of a ballistic missile, about 1.1 km across, instead of 160 m, so that at night its disc can be seen from the ground. Applies to what explodes after a change.", () => Open(SpaceBlasts), "Bigger Space Intercepts");
         SpaceByDay = SettingsMenu.Bind(Config,
             "Space explosions",
             "SpaceExplosionsByDay",
-            false,
+            true,
             "With SpaceExplosions: hits and payloads show all of their look by day too, brighter to stand out against the sky, with embers. Without it only their flash shows by day and at dusk. Applies to what explodes after a change.", () => Open(SpaceBlasts), "Space Explosions by Day");
         SpaceBlastAltitude = SettingsMenu.Bind(Config,
             "Space explosions",
             "SpaceExplosionAltitude",
-            20000,
+            19390,
             "With SpaceExplosions: from how high above the sea explosions always look this way, in metres. With SpaceExplosionChance on Fun hits do so more and more often in the 2 km below that. On Realistic it is never lower than 30 km. The game has no air from 30 km up.", () => Open(SpaceBlasts), "Space Explosion Altitude", range: new AcceptableValueRange<int>(10000, 60000));
         ExplosionFlashes = SettingsMenu.Bind(Config,
             "Explosion flashes",
@@ -190,7 +190,7 @@ public class Plugin : BaseUnityPlugin
         ExplosionFlashStrength = SettingsMenu.Bind(Config,
             "Explosion flashes",
             "ExplosionFlashStrength",
-            1f,
+            3.5f,
             "With ExplosionFlashes: how bright they are, times their usual brightness, by day 3.6 times as bright as at night, as the view is darker then. Applies at once.", () => Open(ExplosionFlashes), "Explosion Flash Strength", range: new AcceptableValueRange<float>(0f, 10f));
         ExplosionFlashSize = SettingsMenu.Bind(Config,
             "Explosion flashes",
@@ -237,7 +237,7 @@ public class Plugin : BaseUnityPlugin
         ShadowDistance = SettingsMenu.Bind(Config,
             "Shadows on terrain",
             "ShadowDistance",
-            0,
+            50000,
             "With TerrainShadows: how far from the camera mountains and hills cast shadows on the terrain, in metres, in every view. Those of aircraft and buildings reach as far. 0: as the game has it, which is the distance in its graphics menu, "
                 + "but about 2000 again after each chase or orbit view. Otherwise at least 1000. Shadows up to about 2 km stay at least as sharp as usual, and get coarser further away. For that the picture of the shadows gets 2 times as wide above about 10000, and 4 times above about 40000, up to 8192 dots. "
                 + "Further costs frame rate and graphics memory. Applies at once.", () => Open(TerrainShadows), range: new AcceptableValueRange<int>(0, 50000));
@@ -256,7 +256,7 @@ public class Plugin : BaseUnityPlugin
         TerrainShadowGrid = SettingsMenu.Bind(Config,
             "Shadows on smoke",
             "TerrainShadowGrid",
-            EffectsPlus.TerrainShadowGrid.High,
+            EffectsPlus.TerrainShadowGrid.Ultra,
             "The grid of that map of the terrain, for smoke and wingtip vortices. Ultra is a point each 320 m, High each 640 m, Medium each 1280 m and Low each 2560 m: wider is faster and less exact. "
             + "It matters most further than about 2 km from the camera, and with the Terrain quality. The game's own shadows near the camera have a grid of a few metres, which this leaves alone. "
             + "The map is made at the start of a mission and after a change here. Until it is ready smoke has no shadows of terrain.", () => Open(SmokeShadows) || Open(HazeShadows) || Open(HollowVortices) || BetterFlares != null && Open(BetterFlares) && On(FlareSmokeShadows));
@@ -272,7 +272,7 @@ public class Plugin : BaseUnityPlugin
             "Presets",
             "",
             "Saves the sliders of Sky and sunlight, Haze and Clouds under a name, and loads them again. Switches and quality stay as they are. Only works in the settings menu, so there is nothing to set here. "
-            + "Each preset is a file in BepInEx/config/EffectsPlus presets, which others can put in theirs.", () => Sky() || Open(CloudShading), draws: new LookPresetsMenu(sky).Draw);
+            + "Each preset is a file in BepInEx/config/EffectsPlus presets, which others can put in theirs.", () => Sky() || Tried(CloudShading), draws: new LookPresetsMenu(sky).Draw);
         HazeShadows = SettingsMenu.Bind(Config,
             "Haze",
             "HazeShadows",
@@ -281,7 +281,7 @@ public class Plugin : BaseUnityPlugin
         HazeShadowQuality = SettingsMenu.Bind(Config,
             "Haze",
             "HazeShadowQuality",
-            EffectsPlus.HazeShadowQuality.Terrain,
+            EffectsPlus.HazeShadowQuality.Full,
             "Terrain: mountains shade haze. Full: clouds, aircraft and buildings do too, shafts of light show before the sky, and flares, fires and lamps light the haze around them. Full costs more. Applies at once.", () => Open(HazeShadows), "Haze Quality");
         HazeAmount = SettingsMenu.Bind(Config,
             "Haze",
@@ -291,8 +291,13 @@ public class Plugin : BaseUnityPlugin
         HazeBlue = SettingsMenu.Bind(Config,
             "Haze",
             "HazeBlue",
-            0.5f,
+            1f,
             "With RealisticSky: how much haze leans to light blue instead of turning white things far away yellow. 0 is plain scattering, which takes the blue out of what is behind it. With 0.5 white stays about white by day, and with 1 it turns pale blue far away. Applies at once.", Sky, "Haze Blueness", range: new AcceptableValueRange<float>(0f, 1f));
+        HazeAlbedo = SettingsMenu.Bind(Config,
+            "Haze",
+            "HazeAlbedo",
+            1f,
+            "With RealisticSky: how white haze is in daylight. The mod keeps haze from getting brighter than the sky behind it, which can leave white haze grey. Above 1 it may get that many times as bright, but never brighter than the light in the air makes it, and hills far away may stand out from the sky. Below 1 it is darker. Fades to 1 as the sun sets. Applies at once.", Sky, "Haze Whiteness (Albedo)", range: new AcceptableValueRange<float>(0.5f, 3f));
         HazeShadowStrength = SettingsMenu.Bind(Config,
             "Haze",
             "HazeShadowStrength",
@@ -301,7 +306,7 @@ public class Plugin : BaseUnityPlugin
         ValleyFogAmount = SettingsMenu.Bind(Config,
             "Haze",
             "ValleyFogAmount",
-            1f,
+            0.13f,
             "With HazeShadows: how thick the fog is that lies low from late evening to the morning, times the game's. 0 is none. Applies at once.", () => Open(HazeShadows), "Valley Fog Amount", range: new AcceptableValueRange<float>(0f, 4f));
         HazeGlow = SettingsMenu.Bind(Config,
             "Haze",
@@ -318,38 +323,6 @@ public class Plugin : BaseUnityPlugin
             "FullSunBetweenClouds",
             true,
             "With EnvironmentLighting: in cloudy weather sunlight is as strong as on a clear day wherever no cloud is in the way: in the gaps between clouds and above them. The game dims all of it, the more the lower the sun is. What is behind a cloud stays dark. Works with the game's sky and sunlight, and with its volumetric clouds. With the sun lower than 2.9 degrees it is as in the game. Applies at once.", () => Open(EnvironmentLighting), "Full Sunlight Between Clouds");
-        CloudShading = SettingsMenu.Bind(Config,
-            "Clouds",
-            "CloudShading",
-            true,
-            "Clouds are brighter on top and darker below and inside, where the game lights them about the same all over. Needs the game's volumetric clouds. Costs some frame rate where clouds fill the view. Applies at once.", on, "Cloud Shading", top: true);
-        CloudShadingMethod = SettingsMenu.Bind(Config,
-            "Clouds",
-            "CloudShadingMethod",
-            EffectsPlus.CloudShadingMethod.Both,
-            "Surface: by which way the cloud faces. What faces up gets the light of the sky, what faces down that of the ground, and what faces the sun more of it. The fastest. "
-            + "SelfShadows: by how much cloud is between a place and the sun, and the sky above it. Both: the two together, which costs the most. Applies at once.", () => Open(CloudShading), "Cloud Shading Method");
-        CloudShadingStrength = SettingsMenu.Bind(Config,
-            "Clouds",
-            "CloudShadingStrength",
-            1f,
-            "How strong that is. 0 is as in the game. More than 1 has darker bottoms and deeper shadows. Applies at once.", () => Open(CloudShading), "Cloud Shading Strength", range: new AcceptableValueRange<float>(0f, 3f));
-        CloudShadowsOnlyDarken = SettingsMenu.Bind(Config,
-            "Clouds",
-            "CloudShadowsOnlyDarken",
-            true,
-            "For testing, with the method SelfShadows or Both: sunlight in clouds never gets brighter than the game has it. Off: as the shadows come out, which is brighter where the game's one look towards the sun hit the thickest part of a cloud. Applies at once.",
-            () => Open(CloudShading) && CloudShadingMethod.Value != EffectsPlus.CloudShadingMethod.Surface, "Self Shadows Only Darken", advanced: true);
-        AgxLook = SettingsMenu.Bind(Config,
-            "Film look",
-            "AgX",
-            false,
-            "How bright colors fit on the screen: with AgX instead of the game's ACES. Bright fire and sunsets get paler, where ACES turns orange into yellow. Middle brightness stays as it was. Night vision and HDR screens keep ACES. Applies at once.", on, "AgX Instead of ACES", top: true);
-        AgxContrast = SettingsMenu.Bind(Config,
-            "Film look",
-            "AgXContrast",
-            1.35f,
-            "With AgX: 1 is plain AgX, which is soft, with light shadows and pale colors. 1.35 is its look known as Punchy, close to the contrast of ACES. More has darker shadows and stronger colors. Applies at once.", () => Open(AgxLook), "AgX Contrast", range: new AcceptableValueRange<float>(1f, 2f));
         LessBanding = SettingsMenu.Bind(Config,
             "Banding",
             "LessBanding",
@@ -404,12 +377,12 @@ public class Plugin : BaseUnityPlugin
         CanopyStrength = SettingsMenu.Bind(Config,
             "Canopy glass",
             "CanopyStrength",
-            1f,
+            2.67f,
             "How bright all of it is. 0 is clean glass. Applies at once.", () => Open(CanopyGlass), "Canopy Strength", range: new AcceptableValueRange<float>(0f, 4f));
         CanopyScratches = SettingsMenu.Bind(Config,
             "Canopy glass",
             "CanopyScratches",
-            1f,
+            1.52f,
             "How much of it is scratches and specks: thin glints in rings around a light. Applies at once.", () => Open(CanopyGlass), "Scratch Amount", range: new AcceptableValueRange<float>(0f, 4f));
         CanopySmudges = SettingsMenu.Bind(Config,
             "Canopy glass",
@@ -442,7 +415,39 @@ public class Plugin : BaseUnityPlugin
             "Menu",
             "ShowExperimental",
             false,
-            "Shows the effects that are not finished yet: Realistic Sky and Sunlight. Only shows or hides them in the menu, and does not turn them on or off.", on, "Experimental", top: true, draws: SettingsMenu.Experimental);
+            "Shows the effects that are not finished yet: Cloud Shading, AgX Instead of ACES, and Realistic Sky and Sunlight. Only shows or hides them in the menu, and does not turn them on or off.", on, "Experimental", top: true, draws: SettingsMenu.Experimental);
+        CloudShading = SettingsMenu.Bind(Config,
+            "Clouds",
+            "CloudShading",
+            false,
+            "Experimental. Clouds are brighter on top and darker below and inside, where the game lights them about the same all over. Needs the game's volumetric clouds. Costs some frame rate where clouds fill the view. Applies at once.", () => on() && ShowExperimental.Value, "Cloud Shading", top: true);
+        CloudShadingMethod = SettingsMenu.Bind(Config,
+            "Clouds",
+            "CloudShadingMethod",
+            EffectsPlus.CloudShadingMethod.Both,
+            "Surface: by which way the cloud faces. What faces up gets the light of the sky, what faces down that of the ground, and what faces the sun more of it. The fastest. "
+            + "SelfShadows: by how much cloud is between a place and the sun, and the sky above it. Both: the two together, which costs the most. Applies at once.", () => Tried(CloudShading), "Cloud Shading Method");
+        CloudShadingStrength = SettingsMenu.Bind(Config,
+            "Clouds",
+            "CloudShadingStrength",
+            0.15f,
+            "How strong that is. 0 is as in the game. More than 1 has darker bottoms and deeper shadows. Applies at once.", () => Tried(CloudShading), "Cloud Shading Strength", range: new AcceptableValueRange<float>(0f, 3f));
+        CloudShadowsOnlyDarken = SettingsMenu.Bind(Config,
+            "Clouds",
+            "CloudShadowsOnlyDarken",
+            true,
+            "For testing, with the method SelfShadows or Both: sunlight in clouds never gets brighter than the game has it. Off: as the shadows come out, which is brighter where the game's one look towards the sun hit the thickest part of a cloud. Applies at once.",
+            () => Tried(CloudShading) && CloudShadingMethod.Value != EffectsPlus.CloudShadingMethod.Surface, "Self Shadows Only Darken", advanced: true);
+        AgxLook = SettingsMenu.Bind(Config,
+            "Film look",
+            "AgX",
+            false,
+            "Experimental. How bright colors fit on the screen: with AgX instead of the game's ACES. Bright fire and sunsets get paler, where ACES turns orange into yellow. Middle brightness stays as it was. Night vision and HDR screens keep ACES. Applies at once.", () => on() && ShowExperimental.Value, "AgX Instead of ACES", top: true);
+        AgxContrast = SettingsMenu.Bind(Config,
+            "Film look",
+            "AgXContrast",
+            1.02f,
+            "With AgX: 1 is plain AgX, which is soft, with light shadows and pale colors. 1.35 is its look known as Punchy, close to the contrast of ACES. More has darker shadows and stronger colors. Applies at once.", () => Tried(AgxLook), "AgX Contrast", range: new AcceptableValueRange<float>(1f, 2f));
         RealisticSky = SettingsMenu.Bind(Config,
             "Sky and sunlight",
             "RealisticSky",
@@ -458,7 +463,7 @@ public class Plugin : BaseUnityPlugin
         PhotoColors = SettingsMenu.Bind(Config,
             "Sky and sunlight",
             "PhotoColors",
-            true,
+            false,
             "With RealisticSky: sunlight, sky and haze have the green that a camera sees in them, measured from photographed skies. A blue sky gets 11 percent more green, so it no longer leans to purple, and sunlight at noon 3 percent. Off has the colors as calculated for the eye. Applies within a moment.", Sky, "Photo Colors");
         RayleighScattering = SettingsMenu.Bind(Config,
             "Sky and sunlight",
@@ -469,7 +474,7 @@ public class Plugin : BaseUnityPlugin
         MieAmount = SettingsMenu.Bind(Config,
             "Sky and sunlight",
             "MieAmount",
-            1f,
+            8.5f,
             "With RealisticSky: how much dust and haze there is in the air near the ground, as a multiple of a very clear day on the real Earth. 5 is an ordinary clear one, 15 is hazy, 50 is misty and 100 is fog. More gives a whiter sky, more glare around the sun and dimmer sunlight, and with RealisticSky you see less far. Applies within a moment.", Sky, "Mie Scattering", range: new AcceptableValueRange<float>(0f, 100f));
         OzoneAbsorption = SettingsMenu.Bind(Config,
             "Sky and sunlight",
@@ -479,22 +484,22 @@ public class Plugin : BaseUnityPlugin
         HighDust = SettingsMenu.Bind(Config,
             "Sky and sunlight",
             "HighAltitudeDust",
-            1f,
+            0f,
             "With RealisticSky: how much desert dust there is some 5 km up. It is coarse and takes blue light, so it makes the sky low down orange, red and brown when the sun is low. Hardly shows by day unless there is a lot. 0 is none. Applies within a moment.", Sky, "High Altitude Dust", range: new AcceptableValueRange<float>(0f, 10f));
         HighSulfates = SettingsMenu.Bind(Config,
             "Sky and sunlight",
             "HighAltitudeSulfates",
-            1f,
+            0f,
             "With RealisticSky: how many fine droplets there are some 20 km up, as volcanoes leave them. They stay in the sun after it has set down here, which makes the pink and purple light after sunset. About 2 to 3 is as after a very large eruption. 0 is none. Applies within a moment.", Sky, "High Altitude Sulfates", range: new AcceptableValueRange<float>(0f, 10f));
         PlantHaze = SettingsMenu.Bind(Config,
             "Sky and sunlight",
             "PlantOilHaze",
-            1f,
+            0.006f,
             "With RealisticSky: the haze over forests, as in the Blue Mountains of Australia. Oils of plants such as eucalyptus become droplets much finer than dust, which take blue light out of sunlight. They scatter mostly blue: far hills turn blue by day, and low suns and the sky around them redder. 1 is as over such a forest on a clear day, and 0 is none. With RealisticSky you see less far with more of them. Applies within a moment.", Sky, "Plant Oil Haze", range: new AcceptableValueRange<float>(0f, 10f));
         MieDirection = SettingsMenu.Bind(Config,
             "Sky and sunlight",
             "MieDirection",
-            0.8f,
+            0.24f,
             "With RealisticSky: how much of the light that haze scatters goes on ahead, known as g. 0 spreads it over the whole sky, and close to 1 keeps it in a small, bright glow around the sun. Real haze has about 0.6 to 0.8. With RealMieScattering this is the size of its droplets, as larger ones send more of it on, up to about 0.86. Applies at once.", Sky, "Mie Direction (g)", range: new AcceptableValueRange<float>(0f, 0.95f));
         TimeOfDayVariation = SettingsMenu.Bind(Config,
             "Sky and sunlight",
@@ -557,7 +562,10 @@ public class Plugin : BaseUnityPlugin
     private static bool Open(ConfigEntry<bool> master) => SettingsMenu.Open(master);
 
     // Whether the settings of the sky show.
-    private static bool Sky() => Open(RealisticSky) && ShowExperimental.Value;
+    private static bool Sky() => Tried(RealisticSky);
+
+    // Whether the settings of one that is experimental show.
+    private static bool Tried(ConfigEntry<bool> master) => Open(master) && ShowExperimental.Value;
 
     /// <summary>This setting is on, and so is the whole mod.</summary>
     internal static bool On(ConfigEntry<bool> setting) => Enabled.Value && setting.Value;

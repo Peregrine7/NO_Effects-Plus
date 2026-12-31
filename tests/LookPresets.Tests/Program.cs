@@ -53,6 +53,10 @@ internal static class Program
         presets.Load("Shared");
         Is(haze.Value == 4f && mie.Value == 1f, "out of range is limited, missing is the default");
 
+        ConfigEntry<float> blue = config.Bind("Haze", "HazeBlue", 1f);
+        presets.Load("Foggy dawn");
+        Is(blue.Value == 0.5f, "a preset from before HazeBlue keeps how it looked");
+
         Is(LookPresets.Clean(" ..\\a/b:c. ") == "abc" && LookPresets.Clean(null) == "" && LookPresets.Clean("..") == "", "names cannot leave the folder");
         presets.Delete("Shared");
         Is(!presets.Names().Contains("Shared"), "deleted");

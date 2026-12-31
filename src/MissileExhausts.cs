@@ -108,7 +108,7 @@ internal static class MissileExhausts
                 missile.Own = type => its.Value == AgmExhaust.Sparky ? MotorLook.Sparky(type) : MotorLook.In((MotorPreset)its.Value, type);
                 return;
             }
-            ConfigEntry<MotorPreset> own = Row(key, shown, missile.Selected, text, shows);
+            ConfigEntry<MotorPreset> own = Row(key, shown, key switch { "Small rocket" => MotorPreset.ColdWar, "Tusko-B (HE)" => MotorPreset.SpaceProgram, _ => missile.Selected }, text, shows);
             missile.Own = type => MotorLook.In(own.Value, type);
         }
         bool custom() => on() && _library.Value == ExhaustLibrary.Custom;
@@ -130,16 +130,16 @@ internal static class MissileExhausts
         Plugin.SparkMultiplier = SettingsMenu.Bind(config, Section, "SparkMultiplier", 1,
             "With CustomMissileExhausts: 1, 2 or 4 times as many sparks from motors. Motors whose look has no sparks still throw none. Does not change the embers of ballistic missiles that come back down. Applies to what is fired after a change.",
             on, "Motor Spark Multiplier", range: new AcceptableValueList<int>(1, 2, 4));
-        Plugin.SparkMinPixels = SettingsMenu.Bind(config, Section, "SparkMinPixels", 0f,
+        Plugin.SparkMinPixels = SettingsMenu.Bind(config, Section, "SparkMinPixels", 1f,
             "With CustomMissileExhausts: motor sparks are never drawn thinner than this many pixels. With 0 they have their real size, so they get thinner than a pixel and vanish further away, except for one in ten, which stay just wide enough to see up to 3 km. With 1 or more they stay visible from afar. Applies at once.",
             on, "Motor Spark Minimum Pixels", range: new AcceptableValueRange<float>(0f, 3f));
-        Plugin.NozzleGlowTime = SettingsMenu.Bind(config, Section, "NozzleGlowTime", 1f,
+        Plugin.NozzleGlowTime = SettingsMenu.Bind(config, Section, "NozzleGlowTime", 1.55f,
             "With CustomMissileExhausts: how long nozzles glow after the motor has burnt out, times what suits the missile: 4 s for the smallest rocket, 9 s for the largest, and minutes for ballistic missiles, which still glow faintly as they come back down. With 0 they do not. Only shows from some 200 m away. Applies at once.",
             on, "Nozzle Glow Time", range: new AcceptableValueRange<float>(0f, 3f));
         Plugin.SmokeAfterTime = SettingsMenu.Bind(config, Section, "SmokeAfterTime", 1f,
             "With CustomMissileExhausts: how long missiles go on leaving smoke after the motor has burnt out, as thick as before until it sputters and stops in the last third, times what suits the missile: a few seconds longer than the nozzle glows, and none for ballistic missiles. With 0 the smoke ends with the motor. Not with VanillaTrails. Applies to what is fired after a change.",
             on, "Smoke After Burnout Time", range: new AcceptableValueRange<float>(0f, 3f));
-        _library = Row("ExhaustLibrary", "Library", ExhaustLibrary.Selected,
+        _library = Row("ExhaustLibrary", "Library", ExhaustLibrary.Authentic,
             "With CustomMissileExhausts: how motors burn. Selected: a mix of the four libraries by what each missile costs, dirty for cheap ones, and clean or showy for expensive ones. "
             + "Authentic: the same mix without the looks that no real missile has: ballistic missiles burn gold with black smoke, and what looks like a launch rocket or burns violet looks like a real motor. The AGM-48 and AGM-68 burn gold with a shower of sparks. "
             + "ServiceIssue: closest to the real motors. PriceTag: cheap types burn orange and dirty, expensive ones pale and clean. ColdWar: amber flames and thick smoke, black on the big missiles. "
@@ -153,7 +153,7 @@ internal static class MissileExhausts
                 Own(only, type.Name, $"{type.Name} ({only.Name})", $"With ExhaustLibrary Custom: the library that the {only.Name} takes its look from.", custom);
                 continue;
             }
-            type.Exhaust = Row(type.Name, type.Name, TypeExhaust.ServiceIssue,
+            type.Exhaust = Row(type.Name, type.Name, type.Class switch { MotorClass.SmallAgm => TypeExhaust.ColdWar, MotorClass.Ballistic => TypeExhaust.Custom, _ => TypeExhaust.ServiceIssue },
                 $"With ExhaustLibrary Custom: the library that these take their look from: {string.Join(", ", type.Missiles.Select(each => each.Name))}. Custom: choose for each of them, in the settings that then show below.", custom);
             foreach (Missile missile in type.Missiles)
                 Own(missile, missile.Name, "      - " + missile.Name, $"With {type.Name} on Custom: the library that the {missile.Name} takes its look from.",

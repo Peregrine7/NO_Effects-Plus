@@ -58,7 +58,7 @@ internal sealed class SpaceBlasts : MonoBehaviour
         float always = From(realistic, floor);
         if (high < always) return !realistic && roll < Mathf.InverseLerp(always - Sometimes, always, high) ? Kind.Hit : null;
         // It is not armed on its way, so it does not go off. Now and then it does here, for the looks.
-        if (nuclear) return !realisticTypes && roll < Often(high, (70000f, 0.01f), (75000f, 0.03f), (80000f, 0.08f)) ? Kind.Nuclear : Kind.Hit;
+        if (nuclear) return !realisticTypes && roll < Often(high, (70000f, 0.005f), (75000f, 0.01f), (80000f, 0.03f)) ? Kind.Nuclear : Kind.Hit;
         return roll < (realisticTypes ? Often(high, (40000f, 0.01f), (75000f, 0.5f)) : Often(high, (25000f, 0.01f), (30000f, 0.05f), (55000f, 0.3f))) ? Kind.Payload : Kind.Hit;
     }
 
@@ -114,7 +114,7 @@ internal sealed class SpaceBlasts : MonoBehaviour
 
     /// <param name="at">In the world.</param>
     /// <param name="flew">What was hit, in m/s: its pieces fly on.</param>
-    /// <param name="scale">Of a payload, against that of an ordinary ballistic missile.</param>
+    /// <param name="scale">Of a payload, against that of an ordinary ballistic missile. Of a nuclear one, against 250 kilotons.</param>
     internal static void Show(SpaceBlastLook look, Vector3 at, Vector3 flew, float scale = 1f)
     {
         if (look.Kind is not { } kind) return;
@@ -142,7 +142,7 @@ internal sealed class SpaceBlasts : MonoBehaviour
             // All about as big. The first is over soon, the others are after films of slower ones.
             Kind.Payload => (2270f * scale * big * look.Size, Forms[blast._form].takes, Forms[blast._form].life),
             // In slow motion, as Slow in the shader.
-            _ => (15000f * big, 18f, 120f)
+            _ => (15000f * scale * big, 18f, 120f)
         };
         place.AddComponent<MeshFilter>().sharedMesh = Box();
         blast._drawn = place.AddComponent<MeshRenderer>();
@@ -408,8 +408,8 @@ internal sealed class SpaceBlasts : MonoBehaviour
                     : UnitRegistry.allUnits.OfType<Missile>().Where(each => Near(each) && Ballistic(each)).OrderBy(each => (each.transform.position - position).sqrMagnitude).FirstOrDefault() ?? missile;
                 float high = Datum.origin.InverseTransformPoint(position).y, floor = Plugin.SpaceBlastAltitude.Value;
                 bool nuclear = blastYield > Nuclear;
-                // One that goes off by itself, not one that is shot down after it armed.
-                bool goes = nuclear && armed && (RealisticTypes || !(down && Health(missile) <= 0f));
+                // One that goes off by itself, not one that is shot down after it armed. Ballistic ones only do so close to the ground.
+                bool goes = nuclear && armed && !down;
                 // SpaceExplosionAltitude is never higher than that.
                 float roll = hit != null ? Roll(hit) : 1f;
                 SpaceBlastLook look = SpaceBlastLog.Of(rb);
@@ -425,7 +425,7 @@ internal sealed class SpaceBlasts : MonoBehaviour
                 Vector3 flew = hit != null ? hit.transform.forward * hit.speed : Vector3.zero;
                 var made = new List<Transform>();
                 for (int i = __state; i < Datum.origin.childCount; i++) made.Add(Datum.origin.GetChild(i));
-                Show(look, position, flew, Scale(blastYield));
+                Show(look, position, flew, kind == Kind.Nuclear ? blastYield / 250e6f : Scale(blastYield));
                 if (kind == Kind.Nuclear && !armed) Light(missile, position);
                 foreach (Transform its in made)
                 {

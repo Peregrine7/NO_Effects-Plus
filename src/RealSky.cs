@@ -218,6 +218,8 @@ internal static class RealSky
         Color ground = RenderSettings.ambientSkyColor.linear, night = (Curves(level).fogColorGround.Evaluate(0f) * 1.5f).linear;
         most = Mathf.Min(most, Mathf.Max(Vector3.Dot(new Vector3(ground.r, ground.g, ground.b), Bright) * Vector3.Dot(Atmosphere.Toward(Near, camera.forward, to), Bright) / Mathf.Max(Vector3.Dot(_over, Bright), 1e-9f),
             Vector3.Dot(new Vector3(night.r, night.g, night.b), Bright)));
+        // With a low sun as without the setting, or haze looks sunlit after sunset.
+        most *= Mathf.Lerp(1f, Plugin.HazeAlbedo.Value, Mathf.SmoothStep(0f, 1f, to.y / 0.17f));
         Color haze = Front(Near), toned = haze, aloft = Front(Aloft);
         float grey = Overcast(level, metres, out float under);
         Vector3 shade = _over;
