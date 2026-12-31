@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="GameDir.targets" />
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>EffectsPlus</AssemblyName>
+    <Product>Effects Plus</Product>
+    <Version>0.1.0</Version>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>EffectsPlus</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- No local paths in the DLL, so building the same commit anywhere gives the same file. -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <!-- Built from Shaders by scripts/build-shaders.ps1. -->
+    <EmbeddedResource Include="Assets/shaders.bundle" LogicalName="EffectsPlus.shaders.bundle" />
+    <EmbeddedResource Include="Assets/mie.bytes" LogicalName="EffectsPlus.mie.bytes" />
+    <EmbeddedResource Include="Presets/AuthorsPick.txt" LogicalName="EffectsPlus.AuthorsPick.txt" />
+    <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.Core" Version="5.*" />
+    <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.2" PrivateAssets="all" />
+  </ItemGroup>
+  <!-- Private=false: these ship with the game, never copy them next to the plugin. -->
+  <ItemGroup>
+    <GameReference Include="Assembly-CSharp;Mirage;Newtonsoft.Json;UnityEngine.AudioModule;Unity.RenderPipelines.Core.Runtime;Unity.RenderPipelines.Universal.Runtime;UnityEngine;UnityEngine.AssetBundleModule;UnityEngine.CoreModule;UnityEngine.IMGUIModule;UnityEngine.TextRenderingModule;UnityEngine.ParticleSystemModule;UnityEngine.PhysicsModule" />
+    <Reference Include="@(GameReference)">
+      <HintPath>$(GameDir)\NuclearOption_Data\Managed\%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <!-- Opt in with: dotnet build -c Release -p:InstallToGame=true -->
+  <Target Name="InstallMod" AfterTargets="PostBuildEvent" Condition="'$(InstallToGame)' == 'true'">
+    <MakeDir Directories="$(GameDir)\BepInEx\plugins\EffectsPlus" />
+    <Copy SourceFiles="$(TargetDir)EffectsPlus.dll" DestinationFolder="$(GameDir)\BepInEx\plugins\EffectsPlus" />
+  </Target>
+</Project>

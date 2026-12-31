@@ -1,0 +1,4 @@
+bin/
+obj/
+GameDir.local.targets
+.tools/

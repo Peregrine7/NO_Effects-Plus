@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A tool to test Effects Plus with, not a part of it. It does nothing unless the game is started with one of its arguments. -->
+  <Import Project="../GameDir.targets" />
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>EffectsPlusBenchmark</AssemblyName>
+    <Version>0.1.0</Version>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>EffectsPlus.Benchmark</RootNamespace>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Core" Version="5.*" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.2" PrivateAssets="all" />
+    <GameReference Include="Assembly-CSharp;Mirage;UniTask;UnityEngine;UnityEngine.CoreModule;UnityEngine.IMGUIModule;UnityEngine.InputLegacyModule;UnityEngine.ParticleSystemModule;UnityEngine.PhysicsModule;UnityEngine.ScreenCaptureModule" />
+    <Reference Include="@(GameReference)">
+      <HintPath>$(GameDir)\NuclearOption_Data\Managed\%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <Target Name="InstallMod" AfterTargets="PostBuildEvent" Condition="'$(InstallToGame)' == 'true'">
+    <Copy SourceFiles="$(TargetDir)EffectsPlusBenchmark.dll" DestinationFolder="$(GameDir)\BepInEx\plugins\EffectsPlusBenchmark" />
+  </Target>
+</Project>
