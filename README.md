@@ -11,6 +11,10 @@ A mod for [Nuclear Option](https://store.steampowered.com/app/2168680/Nuclear_Op
 - **Shadows on terrain** from mountains and hills can reach up to 50 km.
 - **Motion blur**, in outside views and in [Nuclear Replay](https://github.com/Talamander/nuclear-replay), keeps what the camera follows sharp. It is off in flight until you turn it up.
 
+An actually usable BepinEx settings menu 
+<img width="617" height="761" alt="image" src="https://github.com/user-attachments/assets/25410328-9f49-46a7-8900-9f6df6bbcbae" />
+
+
 One setting turns the whole mod on or off, and most parts have their own, with a button that measures what costs frame rate: see [docs/CONFIGURATION.md](docs/CONFIGURATION.md). It works on its own, and uses the smoke of [Better Flares](https://github.com/WaifuLiller/BetterFlares) if that is installed.
 
 ## Build it yourself
