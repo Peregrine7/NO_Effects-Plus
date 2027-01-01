@@ -11,17 +11,29 @@ Shader "Hidden/EffectsPlus/CloudEdge"
         HLSLINCLUDE
         #pragma target 4.5
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+        #include "FogAlone.hlsl"
         Texture2D<float> _CameraDepthTexture;
         // The game's small picture of its clouds, and this mod's.
         Texture2D _CloudShadeGame, _CloudShadeOurs;
         float4x4 unity_MatrixInvVP;
-        float4 _ZBufferParams, _ProjectionParams, _ScreenSize, _VC_CloudViewportSize, _VC_CameraViewportSize;
+        float4 _ZBufferParams, _ProjectionParams, _ScreenSize, _VC_CloudViewportSize, _VC_CameraViewportSize, _VC_OriginOffset, _VC_FogParams, _VC_WeatherHazeColor;
+        // What the clouds alone leave of what is behind them, if the game puts its fog there for each pixel.
+        Texture2D<float> _VC_CloudTransmittance;
         float3 _WorldSpaceCameraPos;
-        float _VC_MaxDistance;
+        float _VC_MaxDistance, _VC_HasCloudTransmittance;
 
         float4 EdgeFull(uint id : SV_VertexID) : SV_Position { return float4(id == 1 ? 3 : -1, id == 2 ? 3 : -1, 0.5, 1); }
 
         float Device(int2 small) { return _CameraDepthTexture.Load(int3(min((small + 0.5) * _VC_CloudViewportSize.zw * _ScreenSize.xy, _ScreenSize.xy - 1), 0)); }
+
+        // A pixel of a small picture. With fog for each pixel, that which is in the picture too does not count.
+        float4 Pic(Texture2D from, int2 p)
+        {
+            float4 its = from.Load(int3(p, 0));
+            if (_VC_HasCloudTransmittance < 0.5) return its;
+            float covers = 1 - _VC_CloudTransmittance.Load(int3(p, 0));
+            return float4(its.rgb + _VC_WeatherHazeColor.rgb * (covers - its.a), covers);
+        }
 
         // As the game has it: how far ahead, but nothing further than its clouds.
         float4 Ahead(float4 device, float most)
@@ -51,6 +63,10 @@ Shader "Hidden/EffectsPlus/CloudEdge"
             float4 end = mul(unity_MatrixInvVP, float4(clip, 0.5, 1)), middle = mul(unity_MatrixInvVP, float4(0, 0, 0.5, 1));
             most = _VC_MaxDistance * max(dot(normalize(end.xyz / end.w - _WorldSpaceCameraPos), normalize(middle.xyz / middle.w - _WorldSpaceCameraPos)), 0.01);
             here = Ahead(its, most).x;
+            // There the game has no use for its small picture, so all is right as it is.
+            float3 way = end.xyz / end.w - _WorldSpaceCameraPos;
+            float far = min(here / max(dot(normalize(way), normalize(middle.xyz / middle.w - _WorldSpaceCameraPos)), 0.01), _VC_MaxDistance);
+            if (_VC_HasCloudTransmittance < 0.5 && FogAlone(normalize(way).y, far, _WorldSpaceCameraPos.y - _VC_OriginOffset.y, _VC_FogParams.x, _VC_CloudViewportSize.xy, _VC_CameraViewportSize.xy)) return false;
             float4 off = abs(Ahead(around, most) - here) / max(here, 1), share = float4((1 - part.x) * (1 - part.y), part.x * (1 - part.y), (1 - part.x) * part.y, part.x * part.y), counts = share * max(0, 1 - off);
             float all_ = dot(counts, 1);
             if (all_ <= 0.00001)
@@ -59,7 +75,7 @@ Shader "Hidden/EffectsPlus/CloudEdge"
                 counts = share;
                 all_ = 1;
             }
-            game = (_CloudShadeOurs.Load(int3(a, 0)) * counts.x + _CloudShadeOurs.Load(int3(b, 0)) * counts.y + _CloudShadeOurs.Load(int3(c, 0)) * counts.z + _CloudShadeOurs.Load(int3(d, 0)) * counts.w) / all_;
+            game = (Pic(_CloudShadeOurs, a) * counts.x + Pic(_CloudShadeOurs, b) * counts.y + Pic(_CloudShadeOurs, c) * counts.z + Pic(_CloudShadeOurs, d) * counts.w) / all_;
             return any(off > 0.1);
         }
 
@@ -82,9 +98,9 @@ Shader "Hidden/EffectsPlus/CloudEdge"
                 int2 p = clamp(low + int2(x, y), 0, last);
                 float2 off = p - at;
                 float near = 0.1 + dot(off, off), w = max(0, 1 - 10 * abs(Ahead(Device(p), most).x - here) / max(here, 1)) / (near * near);
-                float4 its = _CloudShadeOurs.Load(int3(p, 0));
+                float4 its = Pic(_CloudShadeOurs, p);
                 ours += its * w;
-                change += (its.rgb - _CloudShadeGame.Load(int3(p, 0)).rgb) * w;
+                change += (its.rgb - Pic(_CloudShadeGame, p).rgb) * w;
                 sum += w;
             }
             if (sum <= 0.00001) discard;

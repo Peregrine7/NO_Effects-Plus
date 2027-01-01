@@ -98,7 +98,7 @@ Shader "Hidden/EffectsPlus/MotorFlame"
                 float depth = tex2Dlod(_CameraDepthTexture, float4(screen, 0, 0)).r, solid = LinearEyeDepth(depth) / max(dot(look, -UNITY_MATRIX_V[2].xyz), 0.05);
                 #if defined(UNITY_REVERSED_Z)
                 // Nothing there: the sky has no end.
-                if (depth <= 0) solid = 1e7;
+                if (depth <= SkyDepth) solid = 1e7;
                 #endif
                 float start = max(ahead + max((-middle - root) / square, min(cap.x, cap.y)), 0), end = min(ahead + min((-middle + root) / square, max(cap.x, cap.y)), solid);
                 clip(end - start - 1e-4);

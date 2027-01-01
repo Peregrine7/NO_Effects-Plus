@@ -225,7 +225,7 @@ FullSunBetweenClouds, shown as Full Sunlight Between Clouds, keeps sunlight as s
 
 ## Haze
 
-HazeShadows (default on), shown as Shadows in Haze, works with and without RealisticSky. Without, the game's own haze gets darker in the shade and keeps its color otherwise. Haze is lit by where it is instead of in one color, so valleys in the shadow of mountains get dark haze. Clouds get the same haze before them.
+HazeShadows (default on), shown as Shadows in Haze, works with and without RealisticSky. Without, the game's own haze gets darker in the shade, and a little brighter and in the color of sunlight towards the sun. Haze is lit by where it is instead of in one color, so valleys in the shadow of mountains get dark haze. Clouds get the same haze before them.
 The fog that lies in valleys from late evening to the morning is lit the same way, if the game's volumetric clouds are on. It works at once.
 
 HazeAmount (default 1, 0.1 to 4) is how thick haze is, times what that air has. It needs RealisticSky, but not HazeShadows. With HazeShadows it gets thinner with height all along the way to what you see. Without, all of it is as thick as the mean between you and the ground.
@@ -234,14 +234,16 @@ HazeBlue (default 1, 0 to 1), shown as Haze Blueness, makes haze lean to light b
 
 HazeAlbedo (default 1, 0.5 to 3), shown as Haze Whiteness (Albedo), is how white haze is in daylight. It needs RealisticSky. The mod keeps haze from getting brighter than the sky behind it, which can leave white haze grey. Above 1 haze may get that many times as bright, but never brighter than the light in the air makes it, and hills far away may stand out from the sky. Below 1 it is darker. It fades to 1 as the sun sets.
 
-HazeShadowStrength (default 1, 0 to 1) is how dark haze and valley fog get in shadow.
+HazeShadowStrength (default 0.69, 0 to 1) is how dark haze and valley fog get in shadow.
 
-ValleyFogAmount (default 0.13, 0 to 4) is how thick valley fog is, times the game's. 0 is none.
+HazeSunColor (default 0.38, 0 to 1), shown as Sunlight Color in Haze, is how much valley fog, and haze without RealisticSky, takes the color of sunlight and gets brighter towards the sun. 0 keeps the game's color where the sun is on it. Shadows stay the same.
 
-HazeShadowQuality (default Full) is what shades it: Terrain is mountains. Full is also clouds, aircraft and buildings, with shafts of light before the sky, and flares, fires and lamps light the haze around them.
+ValleyFogAmount (default 1, 0 to 4) is how thick valley fog is, times the game's. 0 is none.
+
+HazeShadowQuality (default Full) is what shades it: Terrain is mountains. TerrainAndClouds is also clouds, with shafts of light before the sky. Full is also aircraft and buildings, with sharper shadows near the camera, and flares, fires and lamps light the haze around them.
 At 1080p on an RTX 4060 Laptop, Terrain costs about 0.3 ms a frame and Full about 0.75 ms or more.
 
-HazeGlow (default 1, 0 to 20), with Full, is how much lamps light the haze around them. 1 is as much as in reality, which is little.
+HazeGlow (default 1, 0 to 20) is how much lamps light the haze around them. It only works with Full, and is grey in the menu without. 1 is as much as in reality, which is little.
 
 ## Clouds
 

@@ -56,7 +56,7 @@ internal static class RealSky
     internal static Vector4 HazeLook { get; private set; }
     /// <summary>How many times as thick haze is as that of the air, what the inside of the game's older clouds adds per kilometre, and how blue it is.</summary>
     internal static Vector4 HazeAir { get; private set; }
-    /// <summary>Without the realistic sky: the colour of the shade in the game's haze, as bright as that, and 1. Else 0.</summary>
+    /// <summary>Without the realistic sky: the colour of the shade in the game's haze, as bright as that, and how much of that the light of the sky gives. Else 0.</summary>
     internal static Vector4 HazePlain { get; private set; }
     /// <summary>How much haze scatters straight on at this time of day.</summary>
     internal static float Forward { get; private set; }
@@ -124,15 +124,21 @@ internal static class RealSky
         if (!Haze.On) return;
         // Shadows in the game's own haze. Nothing of the game's changes.
         Color fog = RenderSettings.fogColor.linear, sky = RenderSettings.ambientSkyColor.linear;
-        float share = Vector3.Dot(new Vector3(fog.r, fog.g, fog.b), Bright) / Mathf.Max(Vector3.Dot(new Vector3(sky.r, sky.g, sky.b), Bright), 1e-6f);
+        float mist = Mathf.Max(Light(fog), 1e-6f), share = mist / Mathf.Max(Light(sky), 1e-6f);
+        // What haze in the shade gets from all around: half of it from the sides, where the game has little by sunset.
+        float all = Light(sky) / 4f + Light(RenderSettings.ambientEquatorColor.linear) / 2f + Light(RenderSettings.ambientGroundColor.linear) / 4f;
         // Half of the way from the colour of the haze to that of the sky, as in the model of the air.
-        HazePlain = new Vector4((fog.r + sky.r * share) / 2f, (fog.g + sky.g * share) / 2f, (fog.b + sky.b * share) / 2f, 1f);
-        // As the sun sets all of it gets into the shade, which the game's color is for already. So over the last 3 degrees the shadows go.
-        HazeLook = new Vector4(0f, 0f, Mathf.SmoothStep(0f, 1f, to.y / 0.05f) * (1f - Overcast(level, camera.transform.position.GlobalY(), out _)), 1f);
+        HazePlain = new Vector4((fog.r + sky.r * share) / 2f, (fog.g + sky.g * share) / 2f, (fog.b + sky.b * share) / 2f, Mathf.Clamp(all / mist, 0.02f, 1f));
+        // As the sun sets all of it gets into the shade, which the game's color is for from then on. So over the last degree the shadows go.
+        // Under broken cloud the sun still gets through the gaps. Only where clouds close up is all of it one shade.
+        float closed = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.7f, 1f, Overcast(level, camera.transform.position.GlobalY(), out _)));
+        HazeLook = new Vector4(0f, 0f, Mathf.SmoothStep(0f, 1f, to.y / 0.02f) * (1f - closed), 1f);
         HazeAir = Vector4.zero;
         CloudHaze = RenderSettings.fogColor;
         if (Haze.Material != null) Haze.Material.SetVector(To, to);
         Painted = true;
+
+        static float Light(Color color) => Vector3.Dot(new Vector3(color.r, color.g, color.b), Bright);
     }
 
     // Below that it is night, and the game's.
@@ -471,11 +477,12 @@ internal static class RealSkyPatches
 {
     // Each frame, but not under water. After Nuclear Replay, which has its own time of day.
     [HarmonyPostfix, HarmonyPriority(Priority.Last), HarmonyPatch("UpdateTimeOfDayLighting")]
-    private static void Lit(LevelInfo __instance) => Plugin.Run("realistic sky and sunlight", () => RealSky.Update(__instance));
-
-    // After that.
-    [HarmonyPostfix, HarmonyPriority(Priority.Last - 1), HarmonyPatch("UpdateTimeOfDayLighting")]
-    private static void Extras(LevelInfo __instance) => Plugin.Run("haze shadows with the game's sky", () => RealSky.Plain(__instance));
+    private static void Lit(LevelInfo __instance)
+    {
+        Plugin.Run("realistic sky and sunlight", () => RealSky.Update(__instance));
+        // Always after that, which starts anew. Not as a patch of its own with a priority of -1: Harmony takes that for none given, and runs it first.
+        Plugin.Run("haze shadows with the game's sky", () => RealSky.Plain(__instance));
+    }
 
     [HarmonyPostfix, HarmonyPatch(nameof(LevelInfo.GetCloudAmbientColor))]
     private static void Clouds(ref Color __result) => RealSky.Clouds(ref __result);

@@ -139,6 +139,7 @@ internal sealed class CostMeter : MonoBehaviour
         if (Plugin.HollowVortices.Value) yield return Of("HollowVortices", Plugin.HollowVortices, false);
         if (Plugin.Contrails.Value) yield return Of("Contrails", Plugin.Contrails, false);
         if (Plugin.HazeShadows.Value) yield return Of("HazeShadows", Plugin.HazeShadows, false);
+        if (Plugin.HazeShadows.Value && Plugin.HazeShadowQuality.Value == HazeShadowQuality.Full) yield return Of("HazeShadowQuality Full (Terrain + Clouds instead)", Plugin.HazeShadowQuality, HazeShadowQuality.TerrainAndClouds);
         if (Plugin.CloudShading.Value) yield return Of("CloudShading", Plugin.CloudShading, false);
         if (Plugin.MotionBlur.Value && (Replay.Running || Plugin.FlightMotionBlur.Value > 0f)) yield return Of("MotionBlur", Plugin.MotionBlur, false);
     }

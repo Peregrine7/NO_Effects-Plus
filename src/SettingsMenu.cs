@@ -33,6 +33,8 @@ internal static class SettingsMenu
     private static readonly Dictionary<ConfigEntryBase, string> Headings = new();
     // The names of sections as they are given to the menu. Each is a string of its own, so that a section of another mod with the same name is not taken for it.
     private static readonly Dictionary<string, string> Sections = new();
+    // Of settings that may show without doing anything: when they do. Else they are grey.
+    private static readonly Dictionary<ConfigEntryBase, Func<bool>> Working = new();
     private static ConfigEntry<bool> _dark;
     private static Texture2D _band, _back;
     private static GUIStyle _bandStyle, _headingStyle;
@@ -43,11 +45,12 @@ internal static class SettingsMenu
     private static bool _ready, _stale;
 
     /// <param name="shows">When it does something, and null for always.</param>
+    /// <param name="works">When it can be changed, if it shows without that too. Grey otherwise.</param>
     /// <param name="shown">Its name in the menu, if not the key.</param>
     /// <param name="advanced">Only shows with "Advanced settings" ticked in the menu.</param>
     /// <param name="draws">Draws its row in the menu itself.</param>
     /// <param name="top">Shows it with the switches of whole effects, under this heading. The .cfg file has it in its own section all the same.</param>
-    internal static ConfigEntry<T> Bind<T>(ConfigFile config, string section, string key, T value, string text, Func<bool> shows, string shown = null, string top = null, AcceptableValueBase range = null, bool advanced = false, Action<ConfigEntryBase> draws = null)
+    internal static ConfigEntry<T> Bind<T>(ConfigFile config, string section, string key, T value, string text, Func<bool> shows, string shown = null, string top = null, AcceptableValueBase range = null, bool advanced = false, Action<ConfigEntryBase> draws = null, Func<bool> works = null)
     {
         if (top != null)
         {
@@ -60,6 +63,7 @@ internal static class SettingsMenu
         var row = new ConfigurationManagerAttributes { DispName = shown, Category = top != null ? Top : Sections[section], Order = order, IsAdvanced = advanced ? true : null, CustomDrawer = draws, HideSettingName = draws != null ? true : null, HideDefaultButton = draws != null && top == null ? true : null };
         ConfigEntry<T> entry = config.Bind(section, key, value, new ConfigDescription(text, range, row));
         Rows.Add((row, shows ?? (() => true), entry, top));
+        if (works != null) Working[entry] = works;
         entry.SettingChanged += (_, _) => Show();
         return entry;
     }
@@ -160,7 +164,17 @@ internal static class SettingsMenu
         if (header != null) harmony.Patch(header, new HarmonyMethod(typeof(SettingsMenu), nameof(Header)));
         MethodInfo window = AccessTools.Method(info.Instance.GetType(), "SettingsWindow", new[] { typeof(int) });
         if (window != null) harmony.Patch(window, new HarmonyMethod(typeof(SettingsMenu), nameof(Background)));
+        MethodInfo row = AccessTools.Method(info.Instance.GetType(), "DrawSingleSetting");
+        if (row != null) harmony.Patch(row, new HarmonyMethod(typeof(SettingsMenu), nameof(Dim)), finalizer: new HarmonyMethod(typeof(SettingsMenu), nameof(Undim)));
     }
+
+    private static void Dim(object __0, out bool __state)
+    {
+        __state = GUI.enabled;
+        if (AccessTools.Property(__0.GetType(), "Entry")?.GetValue(__0) is ConfigEntryBase entry && Working.TryGetValue(entry, out Func<bool> works) && !works()) GUI.enabled = false;
+    }
+
+    private static void Undim(bool __state) => GUI.enabled = __state;
 
     // The window is see-through once it was moved. This also covers its title, so that is drawn again. What is past its edge is cut off.
     private static void Background()

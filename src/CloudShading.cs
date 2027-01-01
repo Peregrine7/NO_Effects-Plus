@@ -36,7 +36,7 @@ internal static class CloudShading
         internal MaterialPropertyBlock Values;
     }
 
-    private static void Shade(MaterialPropertyBlock values, RenderGraph renderGraph, ref TextureHandle cloudTexture)
+    private static void Shade(MaterialPropertyBlock values, RenderGraph renderGraph, ref TextureHandle cloudTexture, bool fogBehind, TextureHandle depth)
     {
         _game = TextureHandle.nullHandle;
         float strength = Plugin.On(Plugin.CloudShading) ? Plugin.CloudShadingStrength.Value : 0f;
@@ -102,6 +102,38 @@ internal static class CloudShading
                 });
             }
             cloudTexture = hazy;
+            if (fogBehind) return;
+            // Valley fog is in that picture too.
+            like.name = "EffectsPlus light in fog";
+            TextureHandle fogLit = renderGraph.CreateTexture(like);
+            using (IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass("EffectsPlus light in fog", out Data data))
+            {
+                (data.Far, data.Values) = (depth, values);
+                builder.UseTexture(depth);
+                builder.SetRenderAttachment(fogLit, 0, AccessFlags.WriteAll);
+                builder.SetRenderFunc((Data d, RasterGraphContext context) =>
+                {
+                    Haze.SetFog(d.Values, d.Far);
+                    context.cmd.DrawProcedural(Matrix4x4.identity, Haze.Material, 3, MeshTopology.Triangles, 3, 1, d.Values);
+                });
+            }
+            like.name = "EffectsPlus clouds with fog";
+            TextureHandle foggy = renderGraph.CreateTexture(like);
+            using (IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass("EffectsPlus fog in clouds", out Data data))
+            {
+                (data.Clouds, data.Lit, data.Far, data.Values) = (hazy, fogLit, depth, values);
+                builder.UseTexture(hazy);
+                builder.UseTexture(fogLit);
+                builder.UseTexture(depth);
+                builder.SetRenderAttachment(foggy, 0, AccessFlags.WriteAll);
+                builder.SetRenderFunc((Data d, RasterGraphContext context) =>
+                {
+                    d.Values.SetTexture(Hazy, d.Clouds);
+                    d.Values.SetTexture(Lit, d.Lit);
+                    context.cmd.DrawProcedural(Matrix4x4.identity, Haze.Material, 7, MeshTopology.Triangles, 3, 1, d.Values);
+                });
+            }
+            cloudTexture = foggy;
         }
         catch (Exception ex)
         {
@@ -111,7 +143,7 @@ internal static class CloudShading
     }
 
     // Along the edges of hills the game lets the sky behind its clouds through, or draws them anew as it had them: see CloudEdge.shader.
-    private static void Edges(MaterialPropertyBlock values, RenderGraph renderGraph, TextureHandle clouds, TextureHandle depth, TextureHandle colour)
+    private static void Edges(MaterialPropertyBlock values, RenderGraph renderGraph, TextureHandle clouds, TextureHandle through, TextureHandle depth, TextureHandle colour)
     {
         if (!_game.IsValid()) return;
         using IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass("EffectsPlus edges of clouds", out Data data);
@@ -119,6 +151,8 @@ internal static class CloudShading
         builder.UseTexture(_game);
         builder.UseTexture(clouds);
         builder.UseTexture(depth);
+        // The game has set it in these values.
+        if (through.IsValid()) builder.UseTexture(through);
         builder.SetRenderAttachment(colour, 0, AccessFlags.ReadWrite);
         builder.SetRenderFunc((Data d, RasterGraphContext context) =>
         {
@@ -168,14 +202,18 @@ internal static class CloudShading
     {
         private static MethodBase TargetMethod() => AccessTools.Method(Clouds, "RecordCompositePass");
 
-        private static void Prefix(object __instance, RenderGraph renderGraph, ref TextureHandle cloudTexture) => Shade((MaterialPropertyBlock)Values.GetValue(__instance), renderGraph, ref cloudTexture);
+        private static void Prefix(object __instance, RenderGraph renderGraph, ref TextureHandle cloudTexture, TextureHandle cloudTransmittance, TextureHandle depthTexture) =>
+            Shade((MaterialPropertyBlock)Values.GetValue(__instance), renderGraph, ref cloudTexture, Behind(cloudTransmittance), depthTexture);
 
-        // Valley fog is in the game's picture of the clouds, or drawn with it, so it can only be lit after that.
-        private static void Postfix(object __instance, RenderGraph renderGraph, TextureHandle cloudTexture, TextureHandle depthTexture, TextureHandle cameraColor)
+        // The game makes this picture only then.
+        private static bool Behind(TextureHandle through) => through.IsValid();
+
+        // From above clouds the game draws valley fog behind them as it puts them on the screen, so it can only be lit after that.
+        private static void Postfix(object __instance, RenderGraph renderGraph, TextureHandle cloudTexture, TextureHandle cloudTransmittance, TextureHandle depthTexture, TextureHandle cameraColor)
         {
             var values = (MaterialPropertyBlock)Values.GetValue(__instance);
-            Edges(values, renderGraph, cloudTexture, depthTexture, cameraColor);
-            Haze.LightFog(renderGraph, values, cloudTexture, depthTexture, cameraColor);
+            Edges(values, renderGraph, cloudTexture, cloudTransmittance, depthTexture, cameraColor);
+            Haze.LightFog(renderGraph, values, cloudTransmittance, depthTexture, cameraColor);
         }
     }
 }

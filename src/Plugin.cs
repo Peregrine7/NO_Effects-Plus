@@ -48,7 +48,7 @@ public class Plugin : BaseUnityPlugin
     public static ConfigEntry<bool> CanopyGlass, BetterLens;
     public static ConfigEntry<float> CanopyStrength, CanopyScratches, CanopySmudges, LensDirtCockpit, LensDirtOutside;
     public static ConfigEntry<CloudShadingMethod> CloudShadingMethod;
-    public static ConfigEntry<float> CloudShadingStrength, HazeAmount, HazeBlue, HazeAlbedo, HazeShadowStrength, ValleyFogAmount;
+    public static ConfigEntry<float> CloudShadingStrength, HazeAmount, HazeBlue, HazeAlbedo, HazeShadowStrength, HazeSunColor, ValleyFogAmount;
     public static ConfigEntry<bool> CloudShadowsOnlyDarken;
     public static ConfigEntry<bool> Contrails;
     public static ConfigEntry<int> ContrailAltitude;
@@ -279,12 +279,12 @@ public class Plugin : BaseUnityPlugin
             "Haze",
             "HazeShadows",
             true,
-            "Haze is lit by where it is, instead of one color for all of it. Valleys in the shadow of mountains get dark haze while the air above them is still in the sun. Clouds get the same haze before them, and morning fog in valleys is lit the same way. Without RealisticSky it is the game's own haze that gets darker in the shade, with no other change to its color. How far you see stays the same. Costs some frame rate. Applies at once.", on, "Shadows in Haze", top: SettingsMenu.Light);
+            "Haze is lit by where it is, instead of one color for all of it. Valleys in the shadow of mountains get dark haze while the air above them is still in the sun. Clouds get the same haze before them, and morning fog in valleys is lit the same way. Without RealisticSky it is the game's own haze that gets darker in the shade, and takes some of the color of sunlight towards the sun. How far you see stays the same. Costs some frame rate. Applies at once.", on, "Shadows in Haze", top: SettingsMenu.Light);
         HazeShadowQuality = SettingsMenu.Bind(Config,
             "Haze",
             "HazeShadowQuality",
             EffectsPlus.HazeShadowQuality.Full,
-            "Terrain: mountains shade haze. Full: clouds, aircraft and buildings do too, shafts of light show before the sky, and flares, fires and lamps light the haze around them. Full costs more. Applies at once.", () => Open(HazeShadows), "Haze Quality");
+            "Terrain: mountains shade haze. Terrain + Clouds: clouds do too, and shafts of light show before the sky. Full: aircraft and buildings do too, shadows near the camera are sharper, and flares, fires and lamps light the haze around them. Each costs more than the one before. Applies at once.", () => Open(HazeShadows), "Haze Quality");
         HazeAmount = SettingsMenu.Bind(Config,
             "Haze",
             "HazeAmount",
@@ -303,18 +303,23 @@ public class Plugin : BaseUnityPlugin
         HazeShadowStrength = SettingsMenu.Bind(Config,
             "Haze",
             "HazeShadowStrength",
-            1f,
+            0.69f,
             "With HazeShadows: how dark haze and valley fog get in shadow. 0 is as if nothing shaded them, and 1 as dark as only the light of the sky leaves them. Applies at once.", () => Open(HazeShadows), "Haze Shadow Strength", range: new AcceptableValueRange<float>(0f, 1f));
+        HazeSunColor = SettingsMenu.Bind(Config,
+            "Haze",
+            "HazeSunColor",
+            0.38f,
+            "With HazeShadows: how much valley fog, and haze without RealisticSky, takes the color of sunlight and gets brighter towards the sun. 0 keeps the game's color where the sun is on it, and 1 turns it orange with a low sun. Shadows stay the same. Applies at once.", () => Open(HazeShadows), "Sunlight Color in Haze", range: new AcceptableValueRange<float>(0f, 1f));
         ValleyFogAmount = SettingsMenu.Bind(Config,
             "Haze",
             "ValleyFogAmount",
-            0.13f,
+            1f,
             "With HazeShadows: how thick the fog is that lies low from late evening to the morning, times the game's. 0 is none. Applies at once.", () => Open(HazeShadows), "Valley Fog Amount", range: new AcceptableValueRange<float>(0f, 4f));
         HazeGlow = SettingsMenu.Bind(Config,
             "Haze",
             "HazeGlow",
             1f,
-            "With the Full quality: how much flares, fires and lamps light the haze around them. 1 is as much as haze this thin really does, which is little. Applies at once.", () => Open(HazeShadows) && HazeShadowQuality.Value == EffectsPlus.HazeShadowQuality.Full, "Glow Around Lights", range: new AcceptableValueRange<float>(0f, 20f));
+            "Only with the Full quality, and grey without: how much flares, fires and lamps light the haze around them. 1 is as much as haze this thin really does, which is little. Applies at once.", () => Open(HazeShadows), "Glow Around Lights", range: new AcceptableValueRange<float>(0f, 20f), works: () => HazeShadowQuality.Value == EffectsPlus.HazeShadowQuality.Full);
         EnvironmentLighting = SettingsMenu.Bind(Config,
             "Environment lighting",
             "EnvironmentLighting",

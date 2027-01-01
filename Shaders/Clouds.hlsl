@@ -10,11 +10,13 @@ SamplerState sampler_LinearClamp;
 float4 _ScaledScreenParams, _ScaleBiasRt;
 #endif
 
-// Past the end of the view, some 80 km away, nothing is drawn. This puts it right before that, still behind all terrain.
+// Past the end of the view, some 80 km away, nothing is drawn. This puts it right before that.
+// The game's sky writes depth too: 5e-7, as if it were solid 74 km away. So it has to be before that.
+static const float SkyDepth = 1e-6;
 float4 PastEnd(float4 clip)
 {
     #if defined(UNITY_REVERSED_Z)
-    clip.z = max(clip.z, 1e-8 * clip.w);
+    clip.z = max(clip.z, SkyDepth * clip.w);
     #else
     clip.z = min(clip.z, 0.999999 * clip.w);
     #endif

@@ -1,4 +1,6 @@
 using System;
+using System.Reflection;
+using HarmonyLib;
 using NuclearOption.Effects.VolumetricClouds;
 using Unity.Collections;
 using UnityEngine;
@@ -9,12 +11,12 @@ using UnityEngine.Rendering.Universal;
 
 namespace EffectsPlus;
 
-/// <summary>Terrain: mountains shade haze. Full: clouds and what is near do too, and lamps, flares and fires light it.</summary>
-public enum HazeShadowQuality { Terrain, Full }
+/// <summary>Terrain: mountains shade haze. TerrainAndClouds: clouds do too. Full: what is near as well, and lamps, flares and fires light it.</summary>
+public enum HazeShadowQuality { Terrain, [System.ComponentModel.Description("Terrain + Clouds")] TerrainAndClouds, Full }
 
 /// <summary>
-/// The game gives all haze in the picture one colour. This puts light by distance, height and direction in its place, before clouds and smoke are drawn, and gives clouds the colour of the haze
-/// up there instead of that down here. <see cref="RealSky"/> has the light. Without the realistic sky it only darkens the game's own haze where it is in the shade.
+/// The game gives all haze in the picture one colour. This puts light by distance, height and direction in its place, after the sea and before clouds and smoke are drawn, and gives clouds the colour of the haze
+/// up there instead of that down here. <see cref="RealSky"/> has the light. Without the realistic sky it darkens the game's own haze in the shade, and gives it the colour of sunlight towards the sun.
 /// </summary>
 internal static class Haze
 {
@@ -22,7 +24,7 @@ internal static class Haze
     private static readonly int Depth = Shader.PropertyToID("_HazeDepth"), Lit = Shader.PropertyToID("_HazeLit"), Scene = Shader.PropertyToID("_HazeScene"), Turn = Shader.PropertyToID("_HazeTurn"),
         Size = Shader.PropertyToID("_HazeSize"), Lens = Shader.PropertyToID("_HazeLens"), Look = Shader.PropertyToID("_HazeLook"), More = Shader.PropertyToID("_HazeMore"),
         Lamps = Shader.PropertyToID("_HazeLamps"), LampLight = Shader.PropertyToID("_HazeLampLight"), Fog = Shader.PropertyToID("unity_FogColor"), Air = Shader.PropertyToID("_HazeAir"), Plain = Shader.PropertyToID("_HazePlain"),
-        FogClouds = Shader.PropertyToID("_FogClouds"), FogCloudsPart = Shader.PropertyToID("_FogCloudsPart"), FogParams = Shader.PropertyToID("_VC_FogParams"), Shaded = Shader.PropertyToID("_HazeShaded"), SkyHue = Shader.PropertyToID("_HazeSkyHue");
+        FogClouds = Shader.PropertyToID("_FogClouds"), FogCloudsPart = Shader.PropertyToID("_FogCloudsPart"), FogParams = Shader.PropertyToID("_VC_FogParams"), Shaded = Shader.PropertyToID("_HazeShaded"), SunColor = Shader.PropertyToID("_HazeSunColor"), SkyHue = Shader.PropertyToID("_HazeSkyHue"), CloudSize = Shader.PropertyToID("_VC_CloudViewportSize"), FogWhich = Shader.PropertyToID("_HazeFogWhich"), WeatherHaze = Shader.PropertyToID("_VC_WeatherHazeDensity");
     private static readonly Vector4[] Where = new Vector4[Most], Light = new Vector4[Most];
     private static readonly float[] Strongest = new float[Most];
 
@@ -30,6 +32,8 @@ internal static class Haze
     private static bool _failed;
     // Haze of this camera was drawn by day, so all that valley fog needs is set.
     private static bool _drew;
+    // The first pass of this camera waits for the sea.
+    private static bool _due;
     private static GraphicsFormat _format;
     private static Vector2Int _size;
 
@@ -85,21 +89,38 @@ internal static class Haze
 
     private sealed class FogData
     {
-        internal TextureHandle Clouds, Depth, Colour;
+        internal TextureHandle Through, Depth, Colour;
         internal MaterialPropertyBlock Values;
         internal GraphicsFormat Format;
         internal Vector2Int Size;
     }
 
-    /// <summary>Lights the fog in valleys in the morning as the haze, right after the game drew it with its clouds, whose values these are.</summary>
-    internal static void LightFog(RenderGraph graph, MaterialPropertyBlock values, TextureHandle clouds, TextureHandle depth, TextureHandle colour)
+    /// <summary>What lighting the fog in the game's small picture of its clouds needs, as it gets drawn.</summary>
+    internal static void SetFog(MaterialPropertyBlock values, TextureHandle depth)
+    {
+        Vector4 small = values.GetVector(CloudSize);
+        SetFog(values, (RTHandle)depth, new Vector4(_size.x, _size.y, small.x, small.y), 2f);
+    }
+
+    // All in these, as what was set there once stays.
+    private static void SetFog(MaterialPropertyBlock values, RTHandle depth, Vector4 size, float which)
+    {
+        Color sky = RenderSettings.ambientSkyColor.linear;
+        values.SetVector(SkyHue, sky / Mathf.Max(0.2126f * sky.r + 0.7152f * sky.g + 0.0722f * sky.b, 1e-6f));
+        values.SetTexture(Depth, depth);
+        values.SetVector(Size, size);
+        values.SetFloat(FogWhich, which);
+    }
+
+    /// <summary>Lights the fog in valleys in the morning as the haze, right after the game drew it behind its clouds, whose values these are. Or where it works it out for each pixel: see FogAlone.hlsl. What is in the picture of its clouds is lit there: see <see cref="CloudShading"/>.</summary>
+    internal static void LightFog(RenderGraph graph, MaterialPropertyBlock values, TextureHandle through, TextureHandle depth, TextureHandle colour)
     {
         // By night it has the game's color.
         if (!_drew || !On) return;
         _drew = false;
         using IUnsafeRenderGraphBuilder builder = graph.AddUnsafePass("EffectsPlus valley fog", out FogData data);
-        (data.Clouds, data.Depth, data.Colour, data.Values, data.Format, data.Size) = (clouds, depth, colour, values, _format, _size);
-        builder.UseTexture(clouds);
+        (data.Through, data.Depth, data.Colour, data.Values, data.Format, data.Size) = (through, depth, colour, values, _format, _size);
+        if (through.IsValid()) builder.UseTexture(through);
         builder.UseTexture(depth);
         builder.UseTexture(colour, AccessFlags.ReadWrite);
         builder.AllowPassCulling(false);
@@ -107,12 +128,34 @@ internal static class Haze
         builder.SetRenderFunc((FogData d, UnsafeGraphContext context) =>
         {
             // Only there from about 22 to 10 o'clock.
-            if (d.Values.GetVector(FogParams).x <= 0f) return;
-            RTHandle picture = d.Clouds;
-            Vector2Int used = picture.GetScaledSize(picture.rtHandleProperties.currentViewportSize);
-            RecordFog(CommandBufferHelpers.GetNativeCommandBuffer(context.cmd), Material, d.Values, picture.nameID, new Vector4((float)used.x / picture.rt.width, (float)used.y / picture.rt.height),
-                ((RTHandle)d.Colour).nameID, ((RTHandle)d.Depth).nameID, d.Format, d.Size.x, d.Size.y, RenderSettings.ambientSkyColor.linear);
+            bool behind = d.Through.IsValid();
+            if (d.Values.GetVector(FogParams).x <= 0f || !behind && d.Values.GetFloat(WeatherHaze) > 0f) return;
+            SetFog(d.Values, d.Depth, new Vector4(d.Size.x, d.Size.y, (d.Size.x + 1) / 2, (d.Size.y + 1) / 2), behind ? 0f : 1f);
+            RenderTargetIdentifier clouds = Texture2D.whiteTexture;
+            Vector4 part = new(1f, 1f);
+            if (behind)
+            {
+                RTHandle picture = d.Through;
+                Vector2Int used = picture.GetScaledSize(picture.rtHandleProperties.currentViewportSize);
+                (clouds, part) = (picture.nameID, new Vector4((float)used.x / picture.rt.width, (float)used.y / picture.rt.height));
+            }
+            RecordFog(CommandBufferHelpers.GetNativeCommandBuffer(context.cmd), Material, d.Values, clouds, part,
+                ((RTHandle)d.Colour).nameID, d.Format, d.Size.x, d.Size.y);
         });
+    }
+
+    // The game draws the sea, rivers and roads with its own haze after all else that is solid, and then its clouds. This has to be between the two.
+    [HarmonyPatch]
+    private static class SeaDrawn
+    {
+        private static MethodBase TargetMethod() => AccessTools.Method(AccessTools.Inner(typeof(VolumetricCloudFeature), "PreCloudObjectsPass"), "RecordRenderGraph");
+
+        private static void Postfix(RenderGraph renderGraph, ContextContainer frameContext)
+        {
+            if (!_due) return;
+            _due = false;
+            _before.Add(renderGraph, frameContext);
+        }
     }
 
     // Two of them, right before and right after the game's clouds.
@@ -137,6 +180,13 @@ internal static class Haze
         }
 
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
+        {
+            // The first is only in line here so that there is a picture of how far things are.
+            if (_first) _due = true;
+            else Add(graph, frame);
+        }
+
+        internal void Add(RenderGraph graph, ContextContainer frame)
         {
             using IUnsafeRenderGraphBuilder builder = graph.AddUnsafePass(_first ? "EffectsPlus haze" : "EffectsPlus haze after clouds", out Data data);
             var textures = frame.Get<UniversalResourceData>();
@@ -167,20 +217,19 @@ internal static class Haze
             if (data.Draws)
             {
                 cmd.SetGlobalFloat(Shaded, Plugin.HazeShadowStrength.Value);
+                cmd.SetGlobalFloat(SunColor, Plugin.HazeSunColor.Value);
                 cmd.SetGlobalVector(Plain, RealSky.HazePlain);
                 Record(cmd, Material, ((RTHandle)data.Colour).nameID, ((RTHandle)data.Depth).nameID, data.Format, data.Width, data.Height, Eye.transform.rotation, Eye.projectionMatrix, Eye.nearClipPlane, Eye.farClipPlane,
-                    RealSky.HazeLook, RealSky.HazeAir, new Vector4(RealSky.Forward, Full ? 1f : 0f, data.Lamps, Plugin.HazeGlow.Value), Where, Light);
+                    RealSky.HazeLook, RealSky.HazeAir, new Vector4(RealSky.Forward, (float)Plugin.HazeShadowQuality.Value, data.Lamps, Plugin.HazeGlow.Value), Where, Light);
             }
             cmd.SetGlobalVector(Fog, (_first ? RealSky.CloudHaze : RenderSettings.fogColor).linear);
         }
     }
 
     // After Record for the same picture, which sets the rest.
-    internal static void RecordFog(CommandBuffer cmd, Material material, MaterialPropertyBlock values, RenderTargetIdentifier clouds, Vector4 part, RenderTargetIdentifier colour, RenderTargetIdentifier depth,
-        GraphicsFormat format, int width, int height, Color sky)
+    internal static void RecordFog(CommandBuffer cmd, Material material, MaterialPropertyBlock values, RenderTargetIdentifier clouds, Vector4 part, RenderTargetIdentifier colour,
+        GraphicsFormat format, int width, int height)
     {
-        cmd.SetGlobalVector(SkyHue, sky / Mathf.Max(0.2126f * sky.r + 0.7152f * sky.g + 0.0722f * sky.b, 1e-6f));
-        cmd.SetGlobalTexture(Depth, depth);
         cmd.SetGlobalTexture(FogClouds, clouds);
         cmd.SetGlobalVector(FogCloudsPart, part);
         cmd.GetTemporaryRT(Lit, (width + 1) / 2, (height + 1) / 2, 0, FilterMode.Point, RenderTextureFormat.ARGBHalf);
