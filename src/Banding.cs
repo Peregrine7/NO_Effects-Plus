@@ -116,14 +116,16 @@ internal static class Banding
     [HarmonyPatch(typeof(PostProcessUtils), nameof(PostProcessUtils.ConfigureDithering), typeof(PostProcessData), typeof(int), typeof(int), typeof(int), typeof(Material))]
     private static class Patch
     {
-        private static void Postfix(PostProcessData data, Material material)
+        private static void Postfix(PostProcessData data, Material material, int __result)
         {
             if (_failed || !Plugin.On(Plugin.LessBanding) || !Plugin.BandingDither.Value) return;
-            Texture its = material.GetTexture(NoiseId);
+            // Not from the material: Unity's shader does not declare it, so each look there is an error in the log.
+            Texture2D[] all = data.textures.blueNoise16LTex;
+            Texture2D its = all != null && __result < all.Length ? all[__result] : null;
             if (its == null) return;
             if (Weaker.TryGetValue(its, out Texture2D weaker)) material.SetTexture(NoiseId, weaker);
             // Not in the middle of drawing: before the next picture.
-            else _wanted = data.textures.blueNoise16LTex;
+            else _wanted = all;
         }
     }
 }

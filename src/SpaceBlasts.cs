@@ -343,7 +343,7 @@ internal sealed class SpaceBlasts : MonoBehaviour
         private static readonly AccessTools.FieldRef<Missile, Missile.Warhead> Its = AccessTools.FieldRefAccess<Missile, Missile.Warhead>("warhead");
         private static readonly AccessTools.FieldRef<Missile.Warhead, GameObject> InAir = AccessTools.FieldRefAccess<Missile.Warhead, GameObject>("airEffect");
 
-        private static bool Ballistic(Missile missile) => missile != null && MissileExhausts.IsBallistic(missile.GetWeaponInfo()?.weaponPrefab?.name);
+        private static bool Ballistic(Missile missile) => MissileExhausts.IsBallistic(MotorFire.Prefab(missile));
 
         /// <summary>How wide its payload's explosion gets against that of an ordinary ballistic missile, which is the biggest there is.</summary>
         private static float Scale(float blastYield)

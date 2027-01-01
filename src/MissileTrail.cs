@@ -212,7 +212,12 @@ internal sealed class MissileTrail : MonoBehaviour
             if (Left[i].w == 0f) Left[i] = new Vector4(point.position.x, point.position.y, point.position.z, full);
             point.position += TrailWind.At(Left[i]) * (Joined(age) - Joined(Mathf.Max(age - time, 0f)));
         }
-        _smoke.SetParticles(_points, count);
+        // Unity drops those whose time is up, and then there would be more numbers than points.
+        int kept = 0;
+        for (int i = 0; i < count; i++)
+            if (_points[i].remainingLifetime > 0f) (_points[kept], Left[kept++]) = (_points[i], Left[i]);
+        Left.RemoveRange(kept, Left.Count - kept);
+        _smoke.SetParticles(_points, kept);
         _smoke.SetCustomParticleData(Left, ParticleSystemCustomData.Custom1);
     }
 }

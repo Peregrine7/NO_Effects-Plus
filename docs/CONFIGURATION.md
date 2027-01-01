@@ -83,7 +83,7 @@ In the .cfg file all of these settings are always there, and count only with Cus
 
 Each type has its own flame, light, sparks and smoke. Sparks differ in number and in colour: white for burning aluminium, gold for iron, deep orange for charcoal.
 The smoke has a colour and an amount of its own, and a thin one is harder to see from afar. The flame lights only the start of it: more the brighter the flame is, and the paler and thicker the smoke.
-The Kingpin burns as the Lynchpin does in the same library, with a larger flame and more and larger sparks. The MLRS rocket looks the same in all libraries. The Scimitar and jet engines always keep the game's own look, but the rocket stage that throws a cruise missile off a ship is in the libraries.
+The Kingpin burns as the Lynchpin does in the same library, with a larger flame and more and larger sparks. The MLRS rocket looks the same in all libraries. The Scimitar and jet engines always keep the game's own look, but the rocket stage that throws a cruise missile off a ship is in the libraries. Missiles of other mods keep their own flames, lights and sparks, and only get the smoke trail and the glow after burnout.
 Near the camera the flames are drawn by this mod. Further away they turn into the game's own in the library's colours: from about 150 m to 370 m for a small missile, and 630 m to 1500 m for the Piledriver.
 
 MotorFlameBrightness (default 1, from 0.1 to 5) is how bright the flames near the camera are, and works at once when changed.

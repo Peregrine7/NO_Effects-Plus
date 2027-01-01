@@ -116,7 +116,7 @@ internal static class MissileExhausts
 
         _on = Row("CustomMissileExhausts", "Custom Missile Exhausts", true,
             "Rockets and missiles have detailed flames, sparks and smoke that suit their motors, instead of the game's red fire. Their flame lights the start of the smoke. "
-            + "The Scimitar and jet engines always keep the game's own look. Looks only. Applies to what is fired after a change.", () => Plugin.Enabled.Value, top: SettingsMenu.Motors);
+            + "The Scimitar and jet engines always keep the game's own look. Missiles of other mods keep their own flames, and only get the smoke trail and the glow after burnout. Looks only. Applies to what is fired after a change.", () => Plugin.Enabled.Value, top: SettingsMenu.Motors);
         VanillaTrails = Row("VanillaTrails", "Vanilla Smoke Trails", false,
             "With CustomMissileExhausts: missiles keep the flames, light and sparks of the library, but leave smoke as big, thick and white as the game's own, so that it stands out as much. All smoke trails also glow at dusk and in shade again, as in the game. "
             + "Applies to what is fired after a change.", on);
@@ -187,6 +187,9 @@ internal static class MissileExhausts
         MotorClass.Ballistic => (400f, 0f),
         _ => (8f, 11f)
     };
+
+    /// <summary>Whether another mod brought it: none of the game's has this name.</summary>
+    internal static bool IsModded(string prefab) => prefab != "Rocket_MLRS1" && !MotorLook.IsStock(prefab) && !Types.Any(type => type.Missiles.Any(missile => missile.Prefab == prefab));
 
     internal static bool IsBallistic(string prefab) => Types.Any(type => type.Class == MotorClass.Ballistic && type.Missiles.Any(missile => missile.Prefab == prefab));
 

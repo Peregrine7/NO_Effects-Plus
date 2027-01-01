@@ -14,7 +14,7 @@ internal static class RocketPatches
 
     /// <summary>The game's rockets, for aircraft and on trucks, and none of its missiles.</summary>
     internal static bool IsRocket(WeaponInfo info) =>
-        info != null && info.weaponPrefab != null && info.weaponPrefab.name.StartsWith("Rocket", StringComparison.Ordinal);
+        info != null && info.weaponPrefab != null && info.weaponPrefab.name.StartsWith("Rocket", StringComparison.Ordinal) && !MissileExhausts.IsModded(info.weaponPrefab.name);
 
     private static void Prefix(bool ___fired, out bool __state) => __state = ___fired;
 
@@ -51,22 +51,22 @@ internal static class RocketPatches
     }
 }
 
-/// <summary>The motors of missiles and rockets burn, light their smoke and throw sparks as the library has it. The big rockets and what this mod does not know keep the game's flame, in amber where it is red.</summary>
+/// <summary>The motors of missiles and rockets burn, light their smoke and throw sparks as the library has it. The big rockets keep the game's flame, in amber where it is red. Those of other mods keep all but their smoke trail, and glow once they have burnt out.</summary>
 internal static class MotorFire
 {
     internal static readonly AccessTools.FieldRef<TrailEmitter, Transform> Emits = AccessTools.FieldRefAccess<TrailEmitter, Transform>("emitTransform");
     internal static readonly AccessTools.FieldRef<TrailEmitter, ParticleSystem> Smoke = AccessTools.FieldRefAccess<TrailEmitter, ParticleSystem>("trailSystem");
     internal static readonly AccessTools.FieldRef<TrailEmitter, float> Opacity = AccessTools.FieldRefAccess<TrailEmitter, float>("opacity"), Counter = AccessTools.FieldRefAccess<TrailEmitter, float>("emitCounter"), Segment = AccessTools.FieldRefAccess<TrailEmitter, float>("segmentLength"),
         Lasts = AccessTools.FieldRefAccess<TrailEmitter, float>("emitLifetime");
-    private static bool _failed;
+    private static bool _told;
 
     /// <param name="body">What the motor is in.</param>
     /// <param name="unit">Whose contrail its smoke goes over into.</param>
     /// <param name="turns">Whether the game turns the flame as the motor steers.</param>
     /// <param name="after">For how many seconds the nozzle glows and smokes once the motor has burnt out.</param>
-    internal static void Light(MotorLook look, Transform body, Unit unit, bool ballistic, Vector3 back, ParticleSystem[] fires, TrailEmitter[] trails, Light[] lights, float thrust, bool turns, float burns, (float Glows, float Smokes) after)
+    /// <param name="modded">Of another mod: its fire, light and sparks stay as they are.</param>
+    internal static void Light(MotorLook look, Transform body, Unit unit, bool ballistic, Vector3 back, ParticleSystem[] fires, TrailEmitter[] trails, Light[] lights, float thrust, bool turns, float burns, (float Glows, float Smokes) after, bool modded)
     {
-        if (_failed) return;
         try
         {
             if (MissileExhausts.VanillaTrails.Value) look = look.InGameSmoke();
@@ -74,10 +74,18 @@ internal static class MotorFire
             float end = End(body, back);
             Color? shines = null;
             float reach = 0f;
+            Vector3? burnt = null;
             var puffs = new List<ParticleSystem>();
             foreach (ParticleSystem fire in fires)
             {
                 if (fire == null || !fire.TryGetComponent(out ParticleSystemRenderer drawn)) continue;
+                if (modded)
+                {
+                    bool burning = FireColour.Of(drawn) != null;
+                    if (burning) burnt ??= fire.transform.position;
+                    // By its name too, or a faint flame would count as smoke.
+                    if (burning || fire.name != "smokeParticles") continue;
+                }
                 if (FireColour.IsRed(drawn)) FireColour.Set(drawn, RocketBackblast.Flame(look));
                 if (FireColour.Of(drawn) is not { } colour)
                 {
@@ -92,7 +100,8 @@ internal static class MotorFire
                         // The game lets the others end by themselves.
                         if (main.loop) puffs.Add(fire);
                         main.startSpeed = MissileExhausts.SmokeSpeed.Value;
-                        fire.transform.position = Nozzle(fire.transform.position);
+                        // The flame may hang on it.
+                        if (!modded) fire.transform.position = Nozzle(fire.transform.position);
                         Backwards(fire, back, turns && fire.transform.parent != body);
                     }
                     if (preset && thrust > 0f && SmokeTint.Set(drawn, look.SmokeColour)) Thin(fire, look.Smoke);
@@ -102,10 +111,17 @@ internal static class MotorFire
                 shines ??= colour;
                 if (preset && MotorFlame.On(fire, Nozzle(fire.transform.position), turns ? null : back, look, thrust, burns)) reach = Mathf.Max(reach, 0.7f * MotorFlame.LengthOf(thrust));
             }
-            foreach (Light light in lights)
-                if (light != null && FireColour.IsRed(light.color)) FireColour.Set(light, look.Light);
-            if (shines == null || Datum.origin == null) return;
-            bool trailed = LightSmoke(back, Nozzle, fires, trails, preset ? look.Light : shines.Value, reach, burns, look, preset, turns ? body : null);
+            if (modded)
+            {
+                foreach (TrailEmitter trail in trails)
+                    if (trail != null && Emits(trail) != null) burnt ??= Emits(trail).position;
+                if (burnt != null) HotNozzle.On(body, unit, Nozzle(burnt.Value), back, thrust, burns, after.Glows);
+            }
+            else
+                foreach (Light light in lights)
+                    if (light != null && FireColour.IsRed(light.color)) FireColour.Set(light, look.Light);
+            if (shines == null && !modded || Datum.origin == null) return;
+            bool trailed = modded || LightSmoke(back, Nozzle, fires, trails, preset ? look.Light : shines ?? default, reach, burns, look, preset, turns ? body : null);
             // The first stage of the StratoLance R9 has no trail, but sparks all the same.
             foreach (ParticleSystem fire in fires)
             {
@@ -115,7 +131,11 @@ internal static class MotorFire
             }
             if (MissileExhausts.VanillaTrails.Value) return;
             foreach (TrailEmitter trail in trails)
-                if (trail != null && Smoke(trail) is { } smoke && smoke != null && Emits(trail) != null) MissileTrail.On(trail, body, Nozzle(Emits(trail).position), unit, ballistic, look, burns, after.Smokes * Plugin.SmokeAfterTime.Value, puffs.ToArray());
+            {
+                if (trail == null || Smoke(trail) is not { } smoke || smoke == null || Emits(trail) == null) continue;
+                if (modded) TrailGlow.Narrow(smoke, true);
+                MissileTrail.On(trail, body, Nozzle(Emits(trail).position), unit, ballistic, look, burns, after.Smokes * Plugin.SmokeAfterTime.Value, puffs.ToArray());
+            }
 
             // Behind the middle of what the game has there.
             Vector3 Nozzle(Vector3 stock)
@@ -127,9 +147,23 @@ internal static class MotorFire
         }
         catch (Exception ex)
         {
-            _failed = true;
-            Plugin.Logger.LogWarning("Missiles keep the game's own look. " + ex);
+            Failed(body, ex);
         }
+    }
+
+    /// <summary>Only this one, as it may be of another mod and built otherwise. Told once.</summary>
+    internal static void Failed(Transform its, Exception ex)
+    {
+        if (_told) return;
+        _told = true;
+        Plugin.Logger.LogWarning($"{(its != null ? its.name : "A missile")} keeps the game's own look, as may others. {ex}");
+    }
+
+    /// <summary>The name of its prefab, or null. Missiles of other mods may have none.</summary>
+    internal static string Prefab(Missile missile)
+    {
+        WeaponInfo info = missile != null ? missile.GetWeaponInfo() : null;
+        return info != null && info.weaponPrefab != null ? info.weaponPrefab.name : null;
     }
 
     /// <summary>How far what flies reaches this way from its own place, in metres.</summary>
@@ -226,11 +260,18 @@ internal static class MissileMotorPatch
 
     private static void Postfix(Missile missile, ParticleSystem[] ___particleSystems, TrailEmitter[] ___trailEmitters, Light[] ___lights, float ___thrust, float ___thrustVectoring, float ___burnTime)
     {
-        string prefab = missile.GetWeaponInfo()?.weaponPrefab?.name;
-        if (MissileExhausts.IsBallistic(prefab)) ReentryHeat.On(missile);
-        if (!Plugin.On(Plugin.CustomMissileExhausts) || MotorLook.IsStock(prefab)) return;
-        MotorFire.Light(MissileExhausts.Look(prefab), missile.transform, missile, MissileExhausts.IsBallistic(prefab), -missile.transform.forward, ___particleSystems, ___trailEmitters, ___lights, ___thrust, ___thrustVectoring > 0f, ___burnTime, MissileExhausts.After(prefab));
-        if (MissileExhausts.FlareSmoke(missile.owner)) MissileFlareSmoke.On(missile.transform, 0.7f * MotorFlame.LengthOf(___thrust), ___particleSystems, ___trailEmitters);
+        try
+        {
+            string prefab = MotorFire.Prefab(missile);
+            if (MissileExhausts.IsBallistic(prefab)) ReentryHeat.On(missile);
+            if (!Plugin.On(Plugin.CustomMissileExhausts) || MotorLook.IsStock(prefab)) return;
+            MotorFire.Light(MissileExhausts.Look(prefab), missile.transform, missile, MissileExhausts.IsBallistic(prefab), -missile.transform.forward, ___particleSystems, ___trailEmitters, ___lights, ___thrust, ___thrustVectoring > 0f, ___burnTime, MissileExhausts.After(prefab), MissileExhausts.IsModded(prefab));
+            if (MissileExhausts.FlareSmoke(missile.owner)) MissileFlareSmoke.On(missile.transform, 0.7f * MotorFlame.LengthOf(___thrust), ___particleSystems, ___trailEmitters);
+        }
+        catch (Exception ex)
+        {
+            MotorFire.Failed(missile.transform, ex);
+        }
     }
 }
 
@@ -240,7 +281,9 @@ internal static class ShipBoosterPatch
 {
     private static void Postfix(VLSBooster __instance, Missile ___missile, ParticleSystem[] ___particleSystems, TrailEmitter[] ___trailEmitters, Light[] ___lights, float ___thrust, float ___burnTime)
     {
-        if (!Plugin.On(Plugin.CustomMissileExhausts)) return;
-        MotorFire.Light(MissileExhausts.Booster(___missile.GetWeaponInfo()?.weaponPrefab?.name), __instance.transform, ___missile, false, -___missile.transform.forward, ___particleSystems, ___trailEmitters, ___lights, ___thrust, false, ___burnTime, MissileExhausts.After(MotorClass.ShipBooster));
+        if (!Plugin.On(Plugin.CustomMissileExhausts) || ___missile == null) return;
+        string prefab = MotorFire.Prefab(___missile);
+        bool modded = MissileExhausts.IsModded(prefab);
+        MotorFire.Light(modded ? MotorLook.BigRocket : MissileExhausts.Booster(prefab), __instance.transform, ___missile, false, -___missile.transform.forward, ___particleSystems, ___trailEmitters, ___lights, ___thrust, false, ___burnTime, MissileExhausts.After(MotorClass.ShipBooster), modded);
     }
 }
