@@ -11,7 +11,7 @@ A mod for [Nuclear Option](https://store.steampowered.com/app/2168680/Nuclear_Op
 - **Contrails** follow jets, rockets and missiles high up, until the air gets too thin.
 - **Smoke and trails** get darker in the shadow of terrain.
 - **Shadows on terrain** from mountains and hills can reach up to 50 km.
-- **Shadows in haze:** valleys behind mountains get dark haze while the air above is still in the sun, with shafts of light through it.
+- **Shadows in haze and fog:** mountains and clouds shade haze and low fog, with shafts of light between. Haze takes some color from a low sun, and flares, fires and lamps make it glow.
 - **Sunlight in cloudy weather** stays at full strength in the gaps between clouds and above them.
 - **Scratched canopy:** the sun, flares and explosions shine on scratches and smudges in the glass.
 - **Lens and banding:** less lens dirt, sun glare that fades behind ridges, and fewer visible steps in dark skies.
@@ -34,6 +34,8 @@ Click one to see it larger.
 <tr><td width="50%"><a href="docs/demo/07-hollow-vortices.jpg"><img src="docs/demo/07-hollow-vortices.jpg" width="100%" alt="Wingtip vortices, off and on, in the shadow of terrain, and in the shadow of the plane itself"></a></td><td width="50%"><a href="docs/demo/08-contrail-loop.jpg"><img src="docs/demo/08-contrail-loop.jpg" width="100%" alt="A contrail curving across the sky at dusk and splitting into thinner ones"></a></td></tr>
 <tr><td width="50%"><a href="docs/demo/03-custom-missile-exhausts.jpg"><img src="docs/demo/03-custom-missile-exhausts.jpg" width="100%" alt="Exhausts of four missiles"></a></td><td width="50%"><a href="docs/demo/13-motion-blur.jpg"><img src="docs/demo/13-motion-blur.jpg" width="100%" alt="Motion blur around two aircraft that stay sharp"></a></td></tr>
 <tr><td width="50%"><a href="docs/demo/09-terrain-shadows.jpg"><img src="docs/demo/09-terrain-shadows.jpg" width="100%" alt="Shadows of mountains on terrain, off and on"></a></td><td width="50%"><a href="docs/demo/10-smoke-shadows.jpg"><img src="docs/demo/10-smoke-shadows.jpg" width="100%" alt="Missile trails that get dark in the shadow of terrain"></a></td></tr>
+<tr><td colspan="2"><a href="docs/demo/16-haze-and-fog.jpg"><img src="docs/demo/16-haze-and-fog.jpg" width="100%" alt="Haze and fog behind a hill at sunrise, with the effect off, at default settings and strong"></a></td></tr>
+<tr><td width="50%"><a href="docs/demo/15-haze-shadows.jpg"><img src="docs/demo/15-haze-shadows.jpg" width="100%" alt="Shadows of terrain and clouds in haze and fog over an island, off and on"></a></td><td width="50%"><a href="docs/demo/17-haze-glow.jpg"><img src="docs/demo/17-haze-glow.jpg" width="100%" alt="Haze around a bright light over the sea at dusk, without and with glow"></a></td></tr>
 <tr><td colspan="2"><a href="docs/demo/14-scratched-canopy.jpg"><img src="docs/demo/14-scratched-canopy.jpg" width="100%" alt="Specks and fine scratches in the canopy glass, lit by the sun"></a></td></tr>
 </table>
 

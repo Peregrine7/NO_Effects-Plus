@@ -248,7 +248,7 @@ Shader "Hidden/EffectsPlus/Haze"
             float4 Frag(float4 at : SV_Position) : SV_Target
             {
                 float4 scene = _HazeScene.Load(int3(at.xy, 0));
-                float3 way = Way(at.xy / _HazeSize.xy), glow = 0;
+                float3 way = Way(at.xy / _HazeSize.xy);
                 float z = ToSea(Distance(at.xy), way), k = Thick(), amount = 1 - exp(-k * z);
                 bool sky = IsSky(z);
                 float len = length(way), far = z * len;
@@ -278,18 +278,7 @@ Shader "Hidden/EffectsPlus/Haze"
                     scene.rgb = sky ? max(scene.rgb - haze * _HazeLook.z, 0) : lerp(scene.rgb, _HazePlain.w > 0 ? Relit(scene.rgb, amount, haze)
                         : max(scene.rgb - unity_FogColor.rgb * amount, 0) * Through(takes, z) + haze * (_HazeLook.w * (1 - exp(-AirWhole(takes)))), _HazeLook.z);
                 }
-                // Lamps, flares and fires light the haze around them: all of it along the ray at once, so there is no noise.
-                [loop] for (int n = 0; n < (int)_HazeMore.z; n++)
-                {
-                    float3 to = _HazeLamps[n].xyz - _WorldSpaceCameraPos;
-                    float range = _HazeLamps[n].w, b = dot(to, way), side = dot(to, to) - b * b;
-                    if (side >= range * range) continue;
-                    float half_ = sqrt(range * range - side), from = max(b - half_, 0), until = min(b + half_, far);
-                    if (until <= from) continue;
-                    float s = sqrt(max(side, 1)), edge = 1 - side / (range * range);
-                    glow += _HazeLampLight[n].rgb * ((atan((until - b) / s) - atan((from - b) / s)) / s * edge * edge * exp(-k * max(b, 0)));
-                }
-                return float4(scene.rgb + glow * (k * 0.25 * _HazeMore.w), scene.a);
+                return scene;
             }
             ENDHLSL
         }
@@ -514,6 +503,61 @@ Shader "Hidden/EffectsPlus/Haze"
                 if (_WorldSpaceCameraPos.y > _VC_OriginOffset.y) amount *= saturate((1 - clouds.a) / (1 - amount));
                 float3 game = _VC_WeatherHazeColor.rgb;
                 return float4(clouds.rgb + min(clouds.rgb, game * amount) * (sum.rgb / sum.a / max(game, 0.00001) - 1), clouds.a);
+            }
+            ENDHLSL
+        }
+
+        Pass    // 8: the light of lamps in haze, after the game's clouds and valley fog, which hide that which is behind them
+        {
+            Blend One One
+            ColorMask RGB
+            HLSLPROGRAM
+            #pragma vertex Full
+            #pragma fragment Frag
+            Texture2D _HazeGlowClouds;
+            Texture2D<float> _VC_CloudTransmittance;
+            // The size of both as 0 to 1, and 1 if there are clouds.
+            float4 _HazeGlowPart;
+            float _VC_HasCloudTransmittance;
+
+            float4 Frag(float4 at : SV_Position) : SV_Target
+            {
+                float3 way = Way(at.xy / _HazeSize.xy), glow = 0;
+                float z = ToSea(Distance(at.xy), way), k = Thick(), len = length(way), far = z * len;
+                way /= len;
+                // Where clouds may begin, and what they leave of what is behind them.
+                float start = 1000000, leaves = 1;
+                float2 fog = 0;
+                [branch] if (_HazeGlowPart.z > 0)
+                {
+                    float high = _WorldSpaceCameraPos.y - _VC_OriginOffset.y, through = 1;
+                    if (high < 0) start = way.y > 0.00001 ? -high / way.y : start;
+                    else if (high > _VC_Thickness) start = way.y < -0.00001 ? (_VC_Thickness - high) / way.y : start;
+                    else start = 0;
+                    [branch] if (_VC_FogParams.x > 0)
+                    {
+                        fog = FogPart(way, IsSky(z) ? 1e6 : far);
+                        if (fog.y > fog.x) through = 1 - FogAmount(way, fog);
+                    }
+                    float2 uv = at.xy / _HazeSize.xy * _HazeGlowPart.xy;
+                    if (_VC_HasCloudTransmittance > 0.5) leaves = _VC_CloudTransmittance.SampleLevel(sampler_LinearClamp, uv, 0);
+                    else if (!FogAlone(way.y, min(far, _VC_MaxDistance), high, _VC_FogParams.x, _VC_CloudViewportSize.xy, _HazeSize.xy))
+                        leaves = saturate((1 - _HazeGlowClouds.SampleLevel(sampler_LinearClamp, uv, 0).a) / max(through, 0.001));
+                }
+                // Lamps, flares and fires light the haze around them: all of it along the ray at once, so there is no noise.
+                [loop] for (int n = 0; n < (int)_HazeMore.z; n++)
+                {
+                    float3 to = _HazeLamps[n].xyz - _WorldSpaceCameraPos;
+                    float range = _HazeLamps[n].w, b = dot(to, way), side = dot(to, to) - b * b;
+                    if (side >= range * range) continue;
+                    float half_ = sqrt(range * range - side), from = max(b - half_, 0), until = min(b + half_, far);
+                    if (until <= from) continue;
+                    float near = clamp(b, from, until), seen = lerp(1, leaves, smoothstep(start, start + 1500, near));
+                    if (near > fog.x && fog.y > fog.x) seen *= 1 - FogAmount(way, float2(fog.x, min(near, fog.y)));
+                    float s = sqrt(max(side, 1)), edge = 1 - side / (range * range);
+                    glow += _HazeLampLight[n].rgb * ((atan((until - b) / s) - atan((from - b) / s)) / s * edge * edge * seen * exp(-k * max(b, 0)));
+                }
+                return float4(glow * (k * 0.25 * _HazeMore.w), 0);
             }
             ENDHLSL
         }

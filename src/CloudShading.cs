@@ -214,6 +214,7 @@ internal static class CloudShading
             var values = (MaterialPropertyBlock)Values.GetValue(__instance);
             Edges(values, renderGraph, cloudTexture, cloudTransmittance, depthTexture, cameraColor);
             Haze.LightFog(renderGraph, values, cloudTransmittance, depthTexture, cameraColor);
+            Haze.CloudsDrawn(values, cloudTexture, cloudTransmittance);
         }
     }
 }
