@@ -70,7 +70,7 @@ SmokeAfterTime (default 1, 0 to 3), shown as Smoke After Burnout Time, is how lo
 ExhaustLibrary (default Authentic), shown as Library, is how their motors burn:
 
 - Selected is a mix of the four libraries by what each missile costs: dirty for cheap ones, and clean or showy for expensive ones.
-- Authentic is the same mix without the looks that no real missile has. The Piledrivers burn gold with thick black smoke, from ColdWar. The AGM-48 and AGM-68 burn gold with a shower of sparks. The MMR-S3, Scythe, NL-98 and ARAD-116 look as in ServiceIssue.
+- Authentic is the same mix without the looks that no real missile has. The Piledrivers burn gold with thick pale smoke, as solid fuel does. The AGM-48 and AGM-68 burn gold with a shower of sparks. The MMR-S3, Scythe, NL-98 and ARAD-116 look as in ServiceIssue.
 - ServiceIssue is closest to the real motors.
 - PriceTag shows what a type of motor costs: cheap ones burn orange and dirty, expensive ones pale and clean.
 - ColdWar has amber flames and thick smoke, black on the big missiles.

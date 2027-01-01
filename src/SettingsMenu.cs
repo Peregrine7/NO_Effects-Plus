@@ -170,11 +170,15 @@ internal static class SettingsMenu
 
     private static void Dim(object __0, out bool __state)
     {
-        __state = GUI.enabled;
-        if (AccessTools.Property(__0.GetType(), "Entry")?.GetValue(__0) is ConfigEntryBase entry && Working.TryGetValue(entry, out Func<bool> works) && !works()) GUI.enabled = false;
+        __state = GUI.enabled && AccessTools.Property(__0.GetType(), "Entry")?.GetValue(__0) is ConfigEntryBase entry && Working.TryGetValue(entry, out Func<bool> works) && !works();
+        if (__state) GUI.enabled = false;
     }
 
-    private static void Undim(bool __state) => GUI.enabled = __state;
+    // Only after a grey row: an open list turns off the rows after it, which lie behind it and would take its clicks.
+    private static void Undim(bool __state)
+    {
+        if (__state) GUI.enabled = true;
+    }
 
     // The window is see-through once it was moved. This also covers its title, so that is drawn again. What is past its edge is cut off.
     private static void Background()

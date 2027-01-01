@@ -126,6 +126,9 @@ internal sealed class MotorLook
     private static readonly MotorLook SparkySmall = new("FFDCA0", null, "FFA234", "EC701A", "FFAA48", 1.5f, 0.6f, "CFC4B4", false, "FFC468"),
         SparkyHeavy = new MotorLook("FFD694", null, "FF962C", "E45E18", "FFA040", 1.2f, 0.8f, "BFB2A2", false, "FFB858").Scaled(1.71f);
 
+    /// <summary>Of ballistic missiles in the library Authentic: the fire of ColdWar, with the thick pale smoke of real solid fuel.</summary>
+    internal static readonly MotorLook SolidBallistic = new("FFF0C8", null, "FFC46A", "E0702A", "FFE0A8", 0.2f, 1.5f, "F2F0EA", false, "FFB347");
+
     private static readonly Dictionary<MotorPreset, Dictionary<MotorClass, MotorLook>> Presets = new()
     {
         [MotorPreset.ServiceIssue] = new()

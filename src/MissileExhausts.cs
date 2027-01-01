@@ -141,7 +141,7 @@ internal static class MissileExhausts
             on, "Smoke After Burnout Time", range: new AcceptableValueRange<float>(0f, 3f));
         _library = Row("ExhaustLibrary", "Library", ExhaustLibrary.Authentic,
             "With CustomMissileExhausts: how motors burn. Selected: a mix of the four libraries by what each missile costs, dirty for cheap ones, and clean or showy for expensive ones. "
-            + "Authentic: the same mix without the looks that no real missile has: ballistic missiles burn gold with black smoke, and what looks like a launch rocket or burns violet looks like a real motor. The AGM-48 and AGM-68 burn gold with a shower of sparks. "
+            + "Authentic: the same mix without the looks that no real missile has: Piledrivers burn gold with thick pale smoke, and what looks like a launch rocket or burns violet looks like a real motor. The AGM-48 and AGM-68 burn gold with a shower of sparks. "
             + "ServiceIssue: closest to the real motors. PriceTag: cheap types burn orange and dirty, expensive ones pale and clean. ColdWar: amber flames and thick smoke, black on the big missiles. "
             + "SpaceProgram: like launch rockets. Custom: choose for each type of missile, in the settings that then show below. "
             + "The AGR-24 Kingpin burns as the Lynchpin does, only larger. The MLRS rocket looks the same in all. Applies to what is fired after a change.", on);
@@ -207,9 +207,9 @@ internal static class MissileExhausts
     {
         ExhaustLibrary.Selected => MotorLook.In(missile.Selected, type.Class),
         ExhaustLibrary.Authentic when missile.Sparky => MotorLook.Sparky(type.Class),
+        ExhaustLibrary.Authentic when type.Class == MotorClass.Ballistic && missile.Selected == MotorPreset.SpaceProgram => MotorLook.SolidBallistic,
         ExhaustLibrary.Authentic => MotorLook.In((type.Class, missile.Selected) switch
         {
-            (MotorClass.Ballistic, MotorPreset.SpaceProgram) => MotorPreset.ColdWar,
             // Those of launch rockets, and the violet of the radar missiles in PriceTag.
             (_, MotorPreset.SpaceProgram) or (MotorClass.RadarAirToAir, _) => MotorPreset.ServiceIssue,
             _ => missile.Selected
